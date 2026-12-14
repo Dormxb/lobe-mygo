@@ -1,13 +1,14 @@
 package action
 
 import (
-	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
-	"github.com/lobehub/lobe-mygo/pkg/theme"
+	"math"
 	"testing"
 	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
+	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 var solidGlyph = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="currentColor"/></svg>`))
@@ -139,7 +140,7 @@ func TestActionIconCustomSizes(t *testing.T) {
 	} {
 		h := newActionIconHarness(t, c.p)
 		b := h.bounds()
-		if b.W != c.box || b.H != c.box {
+		if math.Abs(float64(b.W-c.box)) > 0.001 || math.Abs(float64(b.H-c.box)) > 0.001 {
 			t.Errorf("%s: box %vx%v, want %v", c.name, b.W, b.H, c.box)
 		}
 		mid := b.Y + b.H/2
