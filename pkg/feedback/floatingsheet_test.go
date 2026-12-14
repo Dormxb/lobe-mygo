@@ -166,29 +166,30 @@ func TestFloatingSheetSnapPoints(t *testing.T) {
 	if len(a.snapped) != 1 || a.snapped[0] != 0.6 {
 		t.Errorf("OnSnapPointChange got %v, want [0.6]", a.snapped)
 	}
-	sheetDrag(tt, 300, 212, 182, 2, 16*time.Millisecond)
+	sheetDrag(tt, 300, 212, 182, 1, 0)
 	if r := sheetBounds(t, tt); r.H != 400 {
 		t.Errorf("flung up 30: height %v, want the next snap point 400", r.H)
 	}
-	sheetDrag(tt, 300, 112, 142, 2, 16*time.Millisecond)
-	sheetDrag(tt, 300, 212, 242, 2, 16*time.Millisecond)
+	sheetDrag(tt, 300, 112, 142, 1, 0)
+	sheetDrag(tt, 300, 212, 242, 1, 0)
 	if r := sheetBounds(t, tt); r.H != 200 {
 		t.Errorf("flung down twice: height %v, want 200", r.H)
 	}
-	sheetDrag(tt, 300, 312, 342, 2, 16*time.Millisecond)
+	sheetDrag(tt, 300, 312, 342, 1, 0)
 	if a.open.Peek() {
 		t.Error("flung down from the lowest snap point: still open")
 	}
 }
 
 func TestFloatingSheetActiveSnapPoint(t *testing.T) {
-	a := &sheetApp{open: ui.NewSignal(true), p: FloatingSheetProps{SnapPoints: []float32{0.4, 0.6}, ActiveSnapPoint: 0.6}}
+	active := ui.NewSignal(float32(0.6))
+	a := &sheetApp{open: ui.NewSignal(true), p: FloatingSheetProps{SnapPoints: []float32{0.4, 0.6}, ActiveSnapPointFunc: active.Get}}
 	tt := sheetTester(a)
 	settle(tt)
 	if r := sheetBounds(t, tt); r.H != 300 {
 		t.Errorf("ActiveSnapPoint 0.6: height %v, want 300", r.H)
 	}
-	a.p.ActiveSnapPoint = 0.4
+	active.Set(0.4)
 	settle(tt)
 	if r := sheetBounds(t, tt); r.H != 200 {
 		t.Errorf("ActiveSnapPoint 0.4: height %v, want 200", r.H)
@@ -291,6 +292,7 @@ func TestFloatingSheetDragStopsAtTheMax(t *testing.T) {
 func TestFloatingSheetShowsWhenOpenFromTheStart(t *testing.T) {
 	a := &sheetApp{open: ui.NewSignal(true)}
 	tt := sheetTester(a)
+	tt.Frame() // Apply the parent size reported after the first layout.
 	if r := sheetBounds(t, tt); r.H != 200 {
 		t.Errorf("height %v without any input, want 200", r.H)
 	}

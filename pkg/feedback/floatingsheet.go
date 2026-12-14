@@ -22,6 +22,8 @@ type FloatingSheetProps struct {
 	// ActiveSnapPoint is the snap point the sheet rests at, one of SnapPoints, as
 	// OnSnapPointChange reported it.
 	ActiveSnapPoint float32
+	// ActiveSnapPointFunc follows a changing snap point and takes precedence over ActiveSnapPoint.
+	ActiveSnapPointFunc func() float32
 	// OnSnapPointChange gets the snap point a drag settled at.
 	OnSnapPointChange func(snapPoint float32)
 	// MinHeight is the least height a drag leaves: 200 DIPs when zero, a fraction of the
@@ -50,13 +52,15 @@ const (
 	sheetFlickPart = 0.4
 )
 
+var sheetMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: ui.CubicBezier(0.32, 0.72, 0, 1)}
+
 type sheetSizes struct {
 	minH, maxH, resting, base float32
 	snaps                     []float32
 	resolve                   func(v float32) float32
 }
 
-func sheetSizesOf(p FloatingSheetProps, container float32) sheetSizes {
+func sheetSizesOf(p FloatingSheetProps, container, active float32) sheetSizes {
 	resolve := func(v float32) float32 {
 		if v > 0 && v <= 1 {
 			return v * container
@@ -77,8 +81,8 @@ func sheetSizesOf(p FloatingSheetProps, container float32) sheetSizes {
 	slices.Sort(s.snaps)
 	switch {
 	case container <= 0:
-	case len(s.snaps) > 0 && p.ActiveSnapPoint > 0:
-		s.resting = clampFloat(resolve(p.ActiveSnapPoint), s.minH, s.maxH)
+	case len(s.snaps) > 0 && active > 0:
+		s.resting = clampFloat(resolve(active), s.minH, s.maxH)
 	case len(s.snaps) > 0:
 		s.resting = s.snaps[0]
 	default:
@@ -152,7 +156,11 @@ func FloatingSheet(open *ui.Signal[bool], p FloatingSheetProps, content func()) 
 	tk := theme.TokensOf()
 	probe := ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Bottom(0), style.Width(0)).IgnoreInput(true)
 	container := probe.Size()
-	sizes := func() sheetSizes { return sheetSizesOf(p, container.Get().Height) }
+	active := p.ActiveSnapPointFunc
+	if active == nil {
+		active = func() float32 { return p.ActiveSnapPoint }
+	}
+	sizes := func() sheetSizes { return sheetSizesOf(p, container.Get().Height, active()) }
 	height := ui.NewSignal(float32(-1))
 	heightOf := func() float32 {
 		if h := height.Get(); h >= 0 {
@@ -165,13 +173,34 @@ func FloatingSheet(open *ui.Signal[bool], p FloatingSheetProps, content func()) 
 			height.Set(-1)
 		}
 	})
+	if p.ActiveSnapPointFunc != nil {
+		ui.Watch(active, func(_, _ float32) { height.Set(-1) })
+	}
 	held := ui.NewSignal(false)
-	root := ui.Column().Hidden(func() bool { return !open.Get() }).Style(style.Overflow(style.Clip),
+	shown := ui.NewAnimated(0, sheetMotion)
+	type sheetTarget struct {
+		height, container float32
+		held              bool
+	}
+	ui.Watch(func() sheetTarget {
+		target := sheetTarget{container: container.Get().Height, held: held.Get()}
+		if open.Get() {
+			target.height = heightOf()
+		}
+		return target
+	}, func(target, previous sheetTarget) {
+		if target.held || previous.container == 0 && target.container > 0 {
+			shown.Jump(target.height)
+		} else {
+			shown.Set(target.height)
+		}
+	})
+	root := ui.Column().Hidden(func() bool { return !open.Get() && shown.Get() <= 0 }).Style(style.Overflow(style.Clip),
 		style.Background(tk.BgContainer), style.TextColor(tk.Text), style.FontSize(tk.FontSize),
-		style.Height(func() style.Length { return style.Px(heightOf()) }))
+		style.Height(func() style.Length { return style.Px(shown.Get()) }))
 	if p.Inline {
 		root.Style(style.NoShrink(true), style.Radius(12), style.ZIndex(1), style.Margin(func() style.Edges {
-			return style.Pad(-max(0, heightOf()-sizes().base), 0, 0, 0)
+			return style.Pad(-max(0, shown.Get()-sizes().base), 0, 0, 0)
 		}))
 	} else {
 		root.Style(style.Position(style.Absolute), style.Left(0), style.Bottom(0), style.ZIndex(10), style.Radius(12, 12, 0, 0))
@@ -214,7 +243,7 @@ func sheetHeader(tk *theme.Tokens, sizes func() sheetSizes, open *ui.Signal[bool
 	header.OnPointer(func(ev ui.PointerEvent) {
 		switch ev.Kind {
 		case ui.PointerPress:
-			if ev.Button != 0 || (actions.Valid() && actions.Bounds().Contains(ev.Window)) {
+			if !open.Peek() || ev.Button != 0 || (actions.Valid() && actions.Bounds().Contains(ev.Window)) {
 				return
 			}
 			startHeight = heightOf()

@@ -27,18 +27,22 @@ func TestToastShowsAtTheBottomRight(t *testing.T) {
 	tt := toastTester(show)
 	tt.Frame()
 	tt.Advance(time.Second)
-	title, ok := tt.Find("Saved")
+	info, ok := tt.AccessByRole(ui.RoleStatus, "Saved")
 	if !ok {
 		t.Fatal("no toast")
 	}
-	if left := float32(800 - 16 - 360); title.X != left+16+18+12 {
-		t.Errorf("title at x %v, want after the 18 DIP icon in a 360 DIP toast at %v", title.X, left)
+	r := info.Bounds
+	if r.X != 800-16-360 || r.W != 360 || r.Y+r.H != 600-16 {
+		t.Errorf("toast bounds %+v, want a 360 DIP toast 16 DIPs from the bottom right", r)
 	}
-	desc, _ := tt.Find("Your draft is safe.")
+	desc, ok := tt.Find("Your draft is safe.")
+	if !ok || desc.X != r.X+16+18+12 {
+		t.Errorf("description at %+v, want after the 18 DIP icon and 12 DIP gap", desc)
+	}
 	if bottom := desc.Y + desc.H; bottom < 600-16-12-2 || bottom > 600-16-12+1 {
 		t.Errorf("description ends at %v, want the toast 16 DIPs above the bottom", bottom)
 	}
-	if got := testkit.PixelAt(tt, 800, title.X-40, title.Y); !testkit.Near(got, tk.BgElevated) {
+	if got := testkit.PixelAt(tt, 800, r.X+12, r.Y+r.H/2); !testkit.Near(got, tk.BgElevated) {
 		t.Errorf("toast surface %+v, want BgElevated", got)
 	}
 }
@@ -68,20 +72,20 @@ func TestToastsStackAndExpandOnHover(t *testing.T) {
 	tt.Frame()
 	tt.Advance(time.Second)
 	tt.Frame()
-	front, _ := tt.Find("Second")
-	frontTop := front.Y - 12
+	front := toastBounds(t, tt, "Second")
+	frontTop := front.Y
 	if got := testkit.PixelAt(tt, 800, 600, frontTop-6); !testkit.Near(got, tk.BgElevated) {
 		t.Errorf("collapsed: %+v just above the front toast, want the older one peeking", got)
 	}
 	if got := testkit.PixelAt(tt, 800, 600, frontTop-20); !testkit.Near(got, tk.BgLayout) {
 		t.Errorf("collapsed: %+v 20 DIPs above the front toast, want only a 12 DIP peek", got)
 	}
-	tt.MoveTo(ui.Point{X: 600, Y: front.Y})
+	tt.MoveTo(ui.Point{X: 600, Y: front.Y + front.H/2})
 	tt.Advance(time.Second)
 	tt.Frame()
-	older, _ := tt.Find("First")
-	front, _ = tt.Find("Second")
-	if gap := (front.Y - 12) - (older.Y + older.H + 12); gap < 11 || gap > 13 {
+	older := toastBounds(t, tt, "First")
+	front = toastBounds(t, tt, "Second")
+	if gap := front.Y - (older.Y + older.H); gap < 11 || gap > 13 {
 		t.Errorf("expanded: %v DIPs between toasts, want 12", gap)
 	}
 }
@@ -113,14 +117,22 @@ func twoToasts(t *testing.T) (*ui.Tester, ui.Rect) {
 	tt.Frame()
 	tt.Advance(time.Second)
 	tt.Frame()
-	front, _ := tt.Find("Second")
-	return tt, front
+	return tt, toastBounds(t, tt, "Second")
+}
+
+func toastBounds(t *testing.T, tt *ui.Tester, title string) ui.Rect {
+	t.Helper()
+	info, ok := tt.AccessByRole(ui.RoleStatus, title)
+	if !ok {
+		t.Fatalf("missing toast %q", title)
+	}
+	return info.Bounds
 }
 
 func TestToastOlderLayerPeeksExactly12(t *testing.T) {
 	tk := theme.Light()
 	tt, front := twoToasts(t)
-	frontTop := front.Y - 12
+	frontTop := front.Y
 	if got := testkit.PixelAt(tt, 800, 600, frontTop-10.5); !testkit.Near(got, tk.BgElevated) {
 		t.Errorf("10.5 DIPs above the front toast %+v, want the older one", got)
 	}
@@ -131,11 +143,11 @@ func TestToastOlderLayerPeeksExactly12(t *testing.T) {
 
 func TestToastFrontStaysPutWhileTheStackSpreads(t *testing.T) {
 	tt, front := twoToasts(t)
-	tt.MoveTo(ui.Point{X: 600, Y: front.Y})
+	tt.MoveTo(ui.Point{X: 600, Y: front.Y + front.H/2})
 	for i := 0; i < 8; i++ {
 		tt.Advance(25 * time.Millisecond)
 		tt.Frame()
-		if r, _ := tt.Find("Second"); r.Y < front.Y-0.5 || r.Y > front.Y+0.5 {
+		if r := toastBounds(t, tt, "Second"); r.Y < front.Y-0.5 || r.Y > front.Y+0.5 {
 			t.Fatalf("%d ms into spreading: front toast at y %v, want it to stay at %v", (i+1)*25, r.Y, front.Y)
 		}
 	}

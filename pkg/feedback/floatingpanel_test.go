@@ -280,31 +280,30 @@ func TestFloatingPanelResizeBoundsAndNoResize(t *testing.T) {
 }
 
 func TestFloatingPanelEntersFromBelow(t *testing.T) {
-	a := &floatApp{}
+	var body ui.Element
+	a := &floatApp{content: func() { body = ui.Box().Style(s.Height(200)) }}
 	tt := floatTester(a)
 	tt.Frame()
 	a.open.Set(true)
 	tt.Frame()
 	tt.Advance(40 * time.Millisecond)
 	tt.Frame()
-	early, _ := tt.AccessByRole(ui.RoleDialog, "Run")
+	_, earlyY := body.LocalToWindow(0, 0)
 	tt.Advance(time.Second)
-	tt.Frame()
-	late := floatPanel(t, tt, "Run")
-	if eb, lb := early.Bounds.Y+early.Bounds.H, late.Y+late.H; eb <= lb {
-		t.Errorf("opening with its bottom at %v, settled at %v: want it rising into place", eb, lb)
+	_, lateY := body.LocalToWindow(0, 0)
+	if earlyY <= lateY {
+		t.Errorf("opening with its body at %v, settled at %v: want it rising into place", earlyY, lateY)
 	}
 }
 
 func TestFloatingPanelLinesUnderTheHeaderAndOverTheFooter(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		a := &floatApp{open: ui.NewSignal(true)}
-		tt := ui.NewTester(func() {
+		tt := ui.NewTesterWith(func() {
 			theme.Apply()
 			FloatingPanel(a.open, FloatingPanelProps{Title: "Run", Footer: func() { ui.Box().Style(s.Width(80), s.Height(32)) }},
 				func() { ui.Box().Style(s.Height(200)).Label("body") })
-		}, 1000, 700)
-		tt.SetDark(dark)
+		}, 1000, 700, ui.TesterOptions{Dark: dark})
 		settle(tt)
 		tk := theme.Light()
 		if dark {

@@ -5,7 +5,6 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/motion"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
@@ -81,13 +80,28 @@ func floatEdges(pl FloatingPanelPlacement) []floatEdge {
 func FloatingPanel(open *ui.Signal[bool], p FloatingPanelProps, content func()) {
 	tk := theme.TokensOf()
 	size := ui.NewSignal(ui.Size{})
+	shown := ui.NewSignal(false)
+	phase := ui.NewAnimated(0, floatIn)
+	ui.Watch(open.Get, func(on, _ bool) {
+		if on {
+			shown.Set(true)
+			phase.Animate(1, floatIn)
+		} else {
+			phase.Animate(0, floatOut)
+		}
+	})
+	ui.Watch(phase.Settled, func(settled, _ bool) {
+		if settled && !open.Peek() {
+			shown.Set(false)
+		}
+	})
 	offset := orDefault(p.Offset, 8)
 	far := max(0, 32-offset)
-	ui.Show(open.Get, func() {
+	ui.Show(shown, func() {
 		ui.Overlay(func() {
 			if p.Mask {
 				ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
-					s.Background(tk.BgMask), motion.Backdrop()).OnClick(func() {
+					s.Background(func() s.Color { return tk.BgMask.Alpha(phase.Get()) })).OnClick(func() {
 					if !p.NoOutsideClose {
 						open.Set(false)
 					}
@@ -108,12 +122,12 @@ func FloatingPanel(open *ui.Signal[bool], p FloatingPanelProps, content func()) 
 				frame.Style(s.Align(s.End))
 			}
 			frame.Style(s.Padding(top, right, bottom, left))
-			frame.Children(func() { floatingBody(tk, frame, open, size, p, content) })
+			frame.Children(func() { floatingBody(tk, frame, open, size, phase, p, content) })
 		})
 	})
 }
 
-func floatingBody(tk *theme.Tokens, frame ui.Element, open *ui.Signal[bool], size *ui.Signal[ui.Size], p FloatingPanelProps, content func()) {
+func floatingBody(tk *theme.Tokens, frame ui.Element, open *ui.Signal[bool], size *ui.Signal[ui.Size], phase *ui.Animated, p FloatingPanelProps, content func()) {
 	minW, minH := orDefault(p.MinWidth, 320), orDefault(p.MinHeight, 180)
 	panel := ui.Box().Role(ui.RoleDialog).Label(p.Title).Style(s.Shrink(1), s.MaxWidth(s.Percent(100)),
 		s.MaxHeight(s.Percent(100)), s.MinWidth(minW), s.MinHeight(minH),
@@ -129,10 +143,8 @@ func floatingBody(tk *theme.Tokens, frame ui.Element, open *ui.Signal[bool], siz
 	if p.Placement.top() {
 		rise, origin = -12, 0
 	}
-	away := s.Of(s.Y(rise), s.Scale(0.98), s.Opacity(0))
-	panel.Style(s.Origin(1, origin), s.Enter(away), s.Exit(away), ui.Animate(&ui.Transition{
-		Animation: floatIn, ExitDuration: floatOut.Duration, ExitEase: floatOut.Ease, Pose: true, Opacity: true,
-	}))
+	panel.Style(s.Origin(1, origin), s.Y(func() float32 { return rise * (1 - phase.Get()) }),
+		s.Scale(func() float32 { return 0.98 + 0.02*phase.Get() }), s.Opacity(phase.Get))
 	if !p.NoKeyboard {
 		panel.OverlayShortcut(0, ui.KeyEscape, func() { open.Set(false) })
 	}

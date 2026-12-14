@@ -32,6 +32,8 @@ type SpinProps struct {
 	Tip string
 	// Spinning, if set, shows the indicator only while true; content shows either way.
 	Spinning *bool
+	// SpinningFunc follows a changing value and takes precedence over Spinning.
+	SpinningFunc func() bool
 }
 
 // Spin shows that something is loading: an indicator alone, or over what content builds, dimmed.
@@ -41,26 +43,26 @@ func Spin(p SpinProps, content func()) ui.Element {
 	if p.CustomSize > 0 {
 		size = p.CustomSize
 	}
-	spinning := p.Spinning == nil || *p.Spinning
+	spinning := p.SpinningFunc
+	if spinning == nil {
+		shown := p.Spinning == nil || *p.Spinning
+		spinning = func() bool { return shown }
+	}
 	if content == nil {
 		root := ui.Row().Style(style.Align(style.Center), style.TextColor(tk.TextSecondary), style.AlignSelf(style.Start), style.NoShrink(true)).Role(ui.RoleStatus)
-		if spinning {
-			root.Children(func() { spinGlyph(tk, p, size) })
-		}
-		return root
+		return root.Children(func() { ui.Show(spinning, func() { spinGlyph(tk, p, size) }) })
 	}
 	root := ui.Box()
 	root.Children(func() {
 		content()
-		if !spinning {
-			return
-		}
-		ui.Column().Style(style.Position(style.Absolute), style.Width(style.Fill), style.Height(style.Fill), style.Gap(8), style.Align(style.Center), style.Justify(style.Center), style.Background(tk.BgContainer.Alpha(0.7)), style.TextColor(tk.TextSecondary)).
-			Role(ui.RoleStatus).Children(func() {
-			spinGlyph(tk, p, size)
-			if p.Tip != "" {
-				ui.Text(p.Tip).Style(style.FontSize(tk.FontSizeSM))
-			}
+		ui.Show(spinning, func() {
+			ui.Column().Style(style.Position(style.Absolute), style.Width(style.Fill), style.Height(style.Fill), style.Gap(8), style.Align(style.Center), style.Justify(style.Center), style.Background(tk.BgContainer.Alpha(0.7)), style.TextColor(tk.TextSecondary)).
+				Role(ui.RoleStatus).Children(func() {
+				spinGlyph(tk, p, size)
+				if p.Tip != "" {
+					ui.Text(p.Tip).Style(style.FontSize(tk.FontSizeSM))
+				}
+			})
 		})
 	})
 	return root

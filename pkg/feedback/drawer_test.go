@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -47,8 +48,11 @@ func TestDrawerSlidesInAtItsEdge(t *testing.T) {
 }
 
 func panelEdge(tt *ui.Tester, y float32) float32 {
+	img := tt.Image()
+	scale := float32(img.Bounds().Dx()) / 800
 	for x := float32(0.5); x < 800; x++ {
-		if testkit.Near(testkit.PixelAt(tt, 800, x, y), theme.Light().BgContainer) {
+		p := img.RGBAAt(int(x*scale), int(y*scale))
+		if testkit.Near(style.RGB(p.R, p.G, p.B), theme.Light().BgContainer) {
 			return x
 		}
 	}
@@ -60,13 +64,12 @@ func TestDrawerSlidesOutAndThenGoes(t *testing.T) {
 	tt := drawerTester(open, DrawerProps{Title: "Settings"})
 	settle(tt)
 	tt.Key(0, ui.KeyEscape)
-	tt.Frame()
 	if open.Peek() {
 		t.Fatal("Escape did not close the drawer")
 	}
 	tt.Advance(100 * time.Millisecond)
-	if !tt.HasText("Settings") {
-		t.Fatal("drawer gone 100 ms into its exit")
+	if tt.HasText("Settings") {
+		t.Fatal("closing drawer is still exposed to the Tester as shown")
 	}
 	if edge := panelEdge(tt, 300); edge < 800-378+10 || edge >= 800 {
 		t.Errorf("panel starts at x %v 100 ms into closing: want it partway out", edge)

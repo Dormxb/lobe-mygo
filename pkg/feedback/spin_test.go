@@ -27,17 +27,17 @@ func TestSpinTurns(t *testing.T) {
 }
 
 func TestSpinOverContent(t *testing.T) {
-	spinning := true
+	spinning := ui.NewSignal(true)
 	tt := ui.NewTester(func() {
 		theme.Apply()
 		ui.Column().Style(s.Padding(20), s.Width(200)).Children(func() {
-			Spin(SpinProps{Tip: "Loading", Spinning: &spinning}, func() { ui.Text("Report").Style(s.Padding(40)) })
+			Spin(SpinProps{Tip: "Loading", SpinningFunc: spinning.Get}, func() { ui.Text("Report").Style(s.Padding(40)) })
 		})
 	}, 240, 200)
 	if !tt.HasText("Report") || !tt.HasText("Loading") {
 		t.Fatalf("texts %q, want the content under the tip", tt.Texts())
 	}
-	spinning = false
+	spinning.Set(false)
 	tt.Frame()
 	if tt.HasText("Loading") || !tt.HasText("Report") {
 		t.Errorf("not spinning: %q, want the content alone", tt.Texts())

@@ -105,10 +105,12 @@ func TestModalTextsAndNoFooter(t *testing.T) {
 }
 
 func darkest(tt *ui.Tester, width int, r ui.Rect) int {
+	img := tt.Image()
+	scale := float32(img.Bounds().Dx()) / float32(width)
 	low := 255 * 3
-	for x := r.X; x < r.X+r.W; x++ {
-		for y := r.Y; y < r.Y+r.H; y++ {
-			p := testkit.PixelAt(tt, width, x, y)
+	for x := int(r.X * scale); x < int((r.X+r.W)*scale); x++ {
+		for y := int(r.Y * scale); y < int((r.Y+r.H)*scale); y++ {
+			p := img.RGBAAt(x, y)
 			low = min(low, int(p.R)+int(p.G)+int(p.B))
 		}
 	}
@@ -121,7 +123,7 @@ func TestModalAnimatesOut(t *testing.T) {
 	tt.Advance(time.Second)
 	title, _ := tt.Find("Delete files")
 	tt.Key(0, ui.KeyEscape)
-	tt.Advance(30 * time.Millisecond)
+	// Key already renders the first frame of the exit.
 	if low := darkest(tt, 800, title); low > 3*160 {
 		t.Errorf("title gone at once (darkest %d), want the dialog animating out", low)
 	}
@@ -132,11 +134,13 @@ func TestModalAnimatesOut(t *testing.T) {
 }
 
 func leftInk(tt *ui.Tester, width int, r ui.Rect) float32 {
-	for x := r.X - 6; x < r.X+r.W; x += 0.5 {
-		for y := r.Y; y < r.Y+r.H; y++ {
-			p := testkit.PixelAt(tt, width, x, y)
+	img := tt.Image()
+	scale := float32(img.Bounds().Dx()) / float32(width)
+	for x := int((r.X - 6) * scale); x < int((r.X+r.W)*scale); x++ {
+		for y := int(r.Y * scale); y < int((r.Y+r.H)*scale); y++ {
+			p := img.RGBAAt(x, y)
 			if int(p.R)+int(p.G)+int(p.B) < 3*235 {
-				return x
+				return float32(x) / scale
 			}
 		}
 	}
@@ -154,7 +158,7 @@ func TestModalPanelScalesInFromTheCenter(t *testing.T) {
 		settle(tt)
 		open.Set(true)
 		tt.Frame()
-		tt.Advance(30 * time.Millisecond)
+		tt.Frame()
 		if start := leftInk(tt, 800, title); start-rest < 3 {
 			t.Errorf("%s open: title ink at x %v, rest %v: want the panel scaled toward its center", pass, start, rest)
 		}
@@ -172,19 +176,18 @@ func TestModalStaysBuiltWhileItAnimatesOut(t *testing.T) {
 	title, _ := tt.Find("Delete files")
 	rest, restInk := leftInk(tt, 800, title), darkest(tt, 800, title)
 	tt.Key(0, ui.KeyEscape)
-	tt.Frame()
 	if open.Peek() {
 		t.Fatal("Escape did not report the modal closed")
 	}
-	tt.Advance(90 * time.Millisecond)
-	if !tt.HasText("Delete files") {
-		t.Fatal("dialog gone 90 ms into its exit, want it still built")
+	tt.Advance(16 * time.Millisecond)
+	if !tt.Animating() || tt.HasText("Delete files") {
+		t.Fatal("want a painted exit with the modal already absent from the live tree")
 	}
 	if x := leftInk(tt, 800, title); x-rest < 1 {
-		t.Errorf("title ink at %v 90 ms into the exit, rest %v: want the panel shrinking toward its center", x, rest)
+		t.Errorf("title ink at %v during the exit, rest %v: want the panel shrinking toward its center", x, rest)
 	}
-	if ink := darkest(tt, 800, title); ink <= restInk+30 {
-		t.Errorf("title ink %d 90 ms into the exit, rest %d: want it fading", ink, restInk)
+	if ink := darkest(tt, 800, title); ink <= restInk+30 || ink >= 3*235 {
+		t.Errorf("title ink %d during the exit, rest %d: want it fading", ink, restInk)
 	}
 	tt.Advance(time.Second)
 	tt.Frame()
@@ -244,9 +247,9 @@ func TestModalOpenedByAClickScalesIn(t *testing.T) {
 		t.Fatal("no Open button")
 	}
 	tt.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W/2, Y: info.Bounds.Y + info.Bounds.H/2})
-	tt.Advance(30 * time.Millisecond)
+	tt.Frame()
 	if start := leftInk(tt, 800, title); start-rest < 3 {
-		t.Errorf("title ink at x %v 30 ms after the click, rest %v: want the panel scaled toward its center", start, rest)
+		t.Errorf("title ink at x %v as the panel opens, rest %v: want it scaled toward its center", start, rest)
 	}
 }
 
