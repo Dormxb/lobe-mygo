@@ -11,13 +11,13 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
-func listTester(active *string, clicked *[]string, actions *int) *ui.Tester {
+func listTester(active *ui.Signal[string], clicked *[]string, actions *int) *ui.Tester {
 	return ui.NewTester(func() {
 		theme.Apply()
 		ui.Column().Style(s.Padding(20), s.Width(320)).Children(func() {
-			List(ListProps{Active: *active, OnSelect: func(k string) {
+			List(ListProps{Active: "chat", ActiveReader: active, OnSelect: func(k string) {
 				*clicked = append(*clicked, k)
-				*active = k
+				active.Set(k)
 			}, Items: []ListItem{
 				{Key: "chat", Label: "Chat", Description: "Talk to agents", Icon: lucide.MessageSquare(), Extra: "12"},
 				{Key: "files", Label: "Files", Actions: func() {
@@ -35,8 +35,8 @@ func listTester(active *string, clicked *[]string, actions *int) *ui.Tester {
 
 func TestListClicksAndActive(t *testing.T) {
 	tk := theme.Light()
-	active, clicked, actions := "chat", []string{}, 0
-	tt := listTester(&active, &clicked, &actions)
+	active, clicked, actions := ui.NewSignal("chat"), []string{}, 0
+	tt := listTester(active, &clicked, &actions)
 	chat, _ := tt.AccessByRole(ui.RoleButton, "Chat")
 	if got := testkit.PixelAt(tt, 360, chat.Bounds.X+4, chat.Bounds.Y+chat.Bounds.H/2); !testkit.Near(got, testkit.Over(tk.BgLayout, tk.FillSecondary)) {
 		t.Errorf("active row %+v, want FillSecondary", got)
@@ -52,18 +52,28 @@ func TestListClicksAndActive(t *testing.T) {
 	if extra.X+extra.W < chat.Bounds.X+chat.Bounds.W-12-0.5 {
 		t.Errorf("extra %v not at the row end %v", extra, chat.Bounds)
 	}
+	active.Set("files")
+	tt.Frame()
+	tt.Advance(time.Second)
+	files, _ := tt.AccessByRole(ui.RoleButton, "Files")
+	if got := testkit.PixelAt(tt, 360, files.Bounds.X+4, files.Bounds.Y+files.Bounds.H/2); !testkit.Near(got, testkit.Over(tk.BgLayout, tk.FillSecondary)) {
+		t.Errorf("newly active row %+v, want FillSecondary", got)
+	}
+	if got := testkit.PixelAt(tt, 360, chat.Bounds.X+4, chat.Bounds.Y+chat.Bounds.H/2); !testkit.Near(got, tk.BgLayout) {
+		t.Errorf("previously active row %+v, want no fill", got)
+	}
 	tt.Click("Trash")
 	tt.Frame()
 	tt.Click("Locked")
 	tt.Frame()
-	if len(clicked) != 1 || clicked[0] != "trash" || active != "trash" {
-		t.Errorf("clicked %q active %q", clicked, active)
+	if len(clicked) != 1 || clicked[0] != "trash" || active.Peek() != "trash" {
+		t.Errorf("clicked %q active %q", clicked, active.Peek())
 	}
 }
 
 func TestListActionsShowOnHover(t *testing.T) {
-	active, clicked, actions := "", []string{}, 0
-	tt := listTester(&active, &clicked, &actions)
+	active, clicked, actions := ui.NewSignal(""), []string{}, 0
+	tt := listTester(active, &clicked, &actions)
 	if _, ok := tt.AccessByRole(ui.RoleButton, "Pin"); ok {
 		t.Fatal("actions show while the row is not hovered")
 	}

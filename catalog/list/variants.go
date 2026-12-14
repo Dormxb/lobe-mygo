@@ -18,14 +18,10 @@ func Variants() {
 	}
 	ui.Row().Style(s.Gap(24), s.Align(s.Start)).Children(func() {
 		ui.Column().Style(s.Width(220)).Children(func() {
-			ui.DynamicOn(active.Get, func(key string) {
-				display.List(display.ListProps{Active: key, OnSelect: active.Set, Items: items, Variant: display.ListFilled}).Key("filled")
-			})
+			display.List(display.ListProps{ActiveReader: active, OnSelect: active.Set, Items: items, Variant: display.ListFilled}).Key("filled")
 		})
 		ui.Column().Style(s.Width(220)).Children(func() {
-			ui.DynamicOn(active.Get, func(key string) {
-				display.List(display.ListProps{Active: key, OnSelect: active.Set, Items: items, Variant: display.ListOutlined, Compact: true}).Key("outlined")
-			})
+			display.List(display.ListProps{ActiveReader: active, OnSelect: active.Set, Items: items, Variant: display.ListOutlined, Compact: true}).Key("outlined")
 		})
 	})
 }

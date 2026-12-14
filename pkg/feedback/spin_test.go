@@ -79,3 +79,29 @@ func TestSpinPercentRing(t *testing.T) {
 		t.Error("a determinate ring turns")
 	}
 }
+
+func TestSpinPercentFuncRepaintsRing(t *testing.T) {
+	percent := ui.NewSignal(float32(25))
+	static := float32(100)
+	tt := ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Padding(10)).Children(func() {
+			Spin(SpinProps{CustomSize: 48, Percent: &static, PercentFunc: percent.Get}, nil)
+		})
+	}, 100, 100)
+	tk := theme.Light()
+	track := testkit.Over(tk.BgLayout, tk.FillTertiary)
+	if got := testkit.PixelAt(tt, 100, 16, 34); !testkit.Near(got, track) {
+		t.Errorf("ring at 25%% = %+v, want the track at 75%%", got)
+	}
+	percent.Set(90)
+	tt.Frame()
+	if got := testkit.PixelAt(tt, 100, 16, 34); !testkit.Near(got, tk.Primary) {
+		t.Errorf("ring at 90%% = %+v, want the primary arc at 75%%", got)
+	}
+	percent.Set(0)
+	tt.Frame()
+	if got := testkit.PixelAt(tt, 100, 16, 34); !testkit.Near(got, track) {
+		t.Errorf("ring at 0%% = %+v, want the track at 75%%", got)
+	}
+}

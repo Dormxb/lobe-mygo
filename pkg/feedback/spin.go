@@ -26,11 +26,13 @@ type SpinProps struct {
 	Size theme.Size
 	// CustomSize, if set, is the indicator's size in DIPs instead.
 	CustomSize float32
-	// Percent, if set, shows a ring filled that far, from 0 to 100, instead of the loader.
+	// Percent, if set, shows a ring filled to a fixed value from 0 to 100 instead of the loader.
 	Percent *float32
+	// PercentFunc follows a changing percent and takes precedence over Percent.
+	PercentFunc func() float32
 	// Tip shows under the indicator over content.
 	Tip string
-	// Spinning, if set, shows the indicator only while true; content shows either way.
+	// Spinning sets whether the indicator is visible for a fixed value; content shows either way.
 	Spinning *bool
 	// SpinningFunc follows a changing value and takes precedence over Spinning.
 	SpinningFunc func() bool
@@ -72,8 +74,8 @@ func spinGlyph(tk *theme.Tokens, p SpinProps, size float32) {
 	switch {
 	case p.Variant == SpinNetwork:
 		networkGlyph(tk, size)
-	case p.Percent != nil:
-		percentRing(tk, *p.Percent, size)
+	case p.PercentFunc != nil || p.Percent != nil:
+		percentRing(tk, p, size)
 	default:
 		icon := ui.Icon(lucide.LoaderCircle()).Style(style.FontSize(size))
 		phase := ui.Loop(time.Second, ui.Linear)
@@ -81,21 +83,30 @@ func spinGlyph(tk *theme.Tokens, p SpinProps, size float32) {
 	}
 }
 
-func percentRing(tk *theme.Tokens, percent, size float32) {
-	frac := min(max(percent, 0), 100) / 100
+func percentRing(tk *theme.Tokens, p SpinProps, size float32) {
 	track, fill := tk.FillTertiary, tk.Primary
-	ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true)).Draw(func(pt *ui.Painter, r ui.Rect) {
+	ring := ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true))
+	fraction := float32(0)
+	if p.PercentFunc != nil {
+		ui.Watch(func() float32 { return min(max(p.PercentFunc(), 0), 100) / 100 }, func(v, _ float32) {
+			fraction = v
+			ring.Repaint()
+		})
+	} else {
+		fraction = min(max(*p.Percent, 0), 100) / 100
+	}
+	ring.Draw(func(pt *ui.Painter, r ui.Rect) {
 		k := r.W / 24
 		cx, cy, rad := r.X+12*k, r.Y+12*k, 9*k
 		var ring ui.Path
 		pt.StrokePath(ring.Circle(cx, cy, rad), 2.5*k, track)
-		if frac <= 0 {
+		if fraction <= 0 {
 			return
 		}
 		var arc ui.Path
-		steps := max(2, int(96*frac))
+		steps := max(2, int(96*fraction))
 		for i := 0; i <= steps; i++ {
-			a := float64(frac) * 2 * math.Pi * float64(i) / float64(steps)
+			a := float64(fraction) * 2 * math.Pi * float64(i) / float64(steps)
 			x, y := cx+rad*float32(math.Sin(a)), cy-rad*float32(math.Cos(a))
 			if i == 0 {
 				arc.MoveTo(x, y)

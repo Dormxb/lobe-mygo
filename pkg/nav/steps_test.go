@@ -42,6 +42,43 @@ func TestStepsStatuses(t *testing.T) {
 	}
 }
 
+func TestStepsValueUpdatesIndicatorsAndConnector(t *testing.T) {
+	current := ui.NewSignal(0)
+	items := []StepItem{{Title: "Account"}, {Title: "Profile"}}
+	tt := ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Padding(20), s.Gap(20), s.Width(340)).Children(func() {
+			StepsValue(current.Get, StepsProps{Items: items, Vertical: true, Dot: true})
+			StepsValue(current.Get, StepsProps{Items: items})
+		})
+	}, 380, 200)
+	tk := theme.Light()
+	check := func(status string, done bool) {
+		t.Helper()
+		connector := testkit.Over(tk.BgLayout, tk.BorderSecondary)
+		dot := testkit.Over(tk.BgLayout, tk.TextQuaternary)
+		if done {
+			connector, dot = tk.Primary, tk.Primary
+		}
+		if got := testkit.PixelAt(tt, 380, 23, 45); !testkit.Near(got, connector) {
+			t.Errorf("%s connector = %+v, want %+v", status, got, connector)
+		}
+		if got := testkit.PixelAt(tt, 380, 23, 71); !testkit.Near(got, dot) {
+			t.Errorf("%s second dot = %+v, want %+v", status, got, dot)
+		}
+		if tt.HasText("1") == done || !tt.HasText("2") {
+			t.Errorf("%s number indicators = %q", status, tt.Texts())
+		}
+	}
+	check("initial", false)
+	current.Set(1)
+	tt.Frame()
+	check("advanced", true)
+	current.Set(-1)
+	tt.Frame()
+	check("reset", false)
+}
+
 func TestStepsVertical(t *testing.T) {
 	tt := stepsTester(StepsProps{Current: 2, Vertical: true})
 	a, _ := tt.Find("Account")

@@ -45,6 +45,9 @@ type ListProps struct {
 	Items []ListItem
 	// Active is the Key of the row shown as chosen.
 	Active string
+	// ActiveReader supplies the chosen key as it changes after mounting.
+	// When provided, it takes precedence over Active.
+	ActiveReader ui.Reader[string]
 	// Variant picks the container: Filled tints it and Outlined borders it, both padded by 4.
 	Variant ListVariant
 	// Compact narrows the rows' side padding from 12 to 8.
@@ -69,6 +72,10 @@ var listTransition = &ui.Transition{Animation: ui.Animation{Duration: 150 * time
 func List(p ListProps) ui.Element {
 	tk := theme.TokensOf()
 	root := ui.Column().Style(s.Gap(2), s.AlignSelf(s.Stretch))
+	active := func() string { return p.Active }
+	if p.ActiveReader != nil {
+		active = p.ActiveReader.Get
+	}
 	collapse := func() float32 { return min(max(p.Collapse, 0), 1) }
 	if p.CollapseReader != nil {
 		collapse = func() float32 { return min(max(p.CollapseReader.Get(), 0), 1) }
@@ -85,13 +92,13 @@ func List(p ListProps) ui.Element {
 				ui.Box().Key(i).Style(s.Height(1), s.Margin(4, 0), s.AlignSelf(s.Stretch), s.Background(tk.BorderSecondary))
 				continue
 			}
-			listRow(tk, it, it.Key == p.Active, p, collapse)
+			listRow(tk, it, func() bool { return it.Key == active() }, p, collapse)
 		}
 	})
 	return root
 }
 
-func listRow(tk *theme.Tokens, it ListItem, active bool, p ListProps, collapse func() float32) {
+func listRow(tk *theme.Tokens, it ListItem, active func() bool, p ListProps, collapse func() float32) {
 	cell := ui.Box().Key(it.Key).Style(s.AlignSelf(s.Stretch))
 	cell.Children(func() {
 		row := ui.ButtonBase().Label(it.Label).Disabled(it.Disabled).Style(s.Direction(s.Horizontal), s.Gap(12), s.Align(s.Center), s.Justify(s.Start), s.MinHeight(32), s.Padding(6, 12, 6, 12), s.Radius(tk.BorderRadius), s.FontSize(14), s.AlignSelf(s.Stretch)).Style(ui.Animate(listTransition))
@@ -101,26 +108,17 @@ func listRow(tk *theme.Tokens, it ListItem, active bool, p ListProps, collapse f
 			row.Style(s.Padding(0, 8, 0, 8))
 		}
 		canCollapse := p.CollapseReader != nil || p.Collapse > 0
-		fg := tk.TextSecondary
-		switch {
-		case it.Disabled:
-			row.Style(ui.LiveOpacity(0.45)).Style(s.Cursor(s.CursorNotAllowed))
-		case active:
-			fg = tk.Text
-			row.Style(s.Background(tk.FillSecondary)).Style(s.Cursor(s.CursorPointer))
-		default:
-			row.Style(s.Cursor(s.CursorPointer))
-		}
+		fg, hover := tk.TextSecondary, tk.Text
 		if it.Danger {
-			fg = tk.Error
+			fg, hover = tk.Error, tk.Error
 		}
 		row.Style(s.TextColor(fg))
-		if !it.Disabled && !active {
-			hover := tk.Text
-			if it.Danger {
-				hover = fg
-			}
-			row.Style(s.Hover(s.Background(tk.FillTertiary), s.TextColor(hover)))
+		if it.Disabled {
+			row.Style(ui.LiveOpacity(0.45)).Style(s.Cursor(s.CursorNotAllowed))
+		} else {
+			row.Style(s.Cursor(s.CursorPointer),
+				s.When(active, s.Background(tk.FillSecondary), s.TextColor(hover)),
+				s.When(func() bool { return !active() }, s.Hover(s.Background(tk.FillTertiary), s.TextColor(hover))))
 		}
 		var lead ui.Element
 		row.Children(func() {
@@ -142,10 +140,7 @@ func listRow(tk *theme.Tokens, it ListItem, active bool, p ListProps, collapse f
 				}), ui.LiveOpacity(func() float32 { return 1 - collapse() }))
 			}
 			text.Children(func() {
-				label := ui.Text(it.Label).Style(s.SingleLine(true))
-				if active {
-					label.Style(s.FontWeight(500))
-				}
+				ui.Text(it.Label).Style(s.SingleLine(true), s.When(active, s.FontWeight(500)))
 				if it.Description != "" {
 					ui.Text(it.Description).Style(s.SingleLine(true), s.FontSize(12), s.LineHeight(1.4), s.TextColor(tk.TextDescription))
 				}

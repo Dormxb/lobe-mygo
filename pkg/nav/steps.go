@@ -59,6 +59,12 @@ func stepStatus(i, current int, it StepItem) StepStatus {
 // Steps shows the steps of a process, numbered circles linked by connectors that turn primary
 // after the steps finished.
 func Steps(p StepsProps) ui.Element {
+	return StepsValue(func() int { return p.Current }, p)
+}
+
+// StepsValue updates the step indicators and connectors as current changes.
+// It uses current in place of p.Current.
+func StepsValue(current func() int, p StepsProps) ui.Element {
 	tk := theme.TokensOf()
 	var root ui.Element
 	if p.Vertical {
@@ -68,7 +74,7 @@ func Steps(p StepsProps) ui.Element {
 	}
 	root.Children(func() {
 		for i, it := range p.Items {
-			status := stepStatus(i, p.Current, it)
+			status := func() StepStatus { return stepStatus(i, current(), it) }
 			last := i == len(p.Items)-1
 			item := ui.Row().Key(i).Style(s.Gap(8), s.Align(s.Center), s.MinWidth(0))
 			if p.Vertical {
@@ -88,17 +94,18 @@ func Steps(p StepsProps) ui.Element {
 					}
 					body.Children(func() {
 						if it.Title != "" {
-							title := ui.Text(it.Title).Style(s.FontSize(14), s.LineHeight(22.0/14))
-							switch status {
-							case StepError:
-								title.Style(s.TextColor(tk.Error))
-							case StepWait:
-								title.Style(s.TextColor(tk.TextDescription))
-							case StepProcess:
-								title.Style(s.TextColor(tk.Text)).Style(s.FontWeight(500))
-							default:
-								title.Style(s.TextColor(tk.Text))
-							}
+							title := ui.Text(it.Title).Style(s.FontSize(14), s.LineHeight(22.0/14), s.Dynamic(func() s.Attr {
+								switch status() {
+								case StepError:
+									return s.TextColor(tk.Error)
+								case StepWait:
+									return s.TextColor(tk.TextDescription)
+								case StepProcess:
+									return s.Of(s.TextColor(tk.Text), s.FontWeight(500))
+								default:
+									return s.TextColor(tk.Text)
+								}
+							}))
 							if !p.Vertical {
 								title.Style(s.SingleLine(true))
 							}
@@ -109,11 +116,12 @@ func Steps(p StepsProps) ui.Element {
 					})
 				}
 				if !last {
-					line := tk.BorderSecondary
-					if status == StepFinish {
-						line = tk.Primary
-					}
-					conn := ui.Box().Style(s.Background(line))
+					conn := ui.Box().Style(s.Background(func() s.Color {
+						if status() == StepFinish {
+							return tk.Primary
+						}
+						return tk.BorderSecondary
+					}))
 					switch {
 					case p.Vertical && p.Dot:
 						conn.Style(s.Position(s.Absolute)).Style(s.Top(20), s.Bottom(4), s.Left(3), s.Width(1))
@@ -129,36 +137,45 @@ func Steps(p StepsProps) ui.Element {
 	return root
 }
 
-func stepIndicator(tk *theme.Tokens, i int, it StepItem, status StepStatus, dot bool) {
+func stepIndicator(tk *theme.Tokens, i int, it StepItem, status func() StepStatus, dot bool) {
 	if dot {
-		bg := tk.TextQuaternary
-		if status == StepProcess || status == StepFinish {
-			bg = tk.Primary
-		}
-		ui.Box().Style(s.Width(7), s.Height(7), s.Radius(3.5), s.NoShrink(true), s.Background(bg), s.Margin(8, 0, 0, 0))
+		ui.Box().Style(s.Width(7), s.Height(7), s.Radius(3.5), s.NoShrink(true), s.Margin(8, 0, 0, 0),
+			s.Background(func() s.Color {
+				switch status() {
+				case StepProcess, StepFinish:
+					return tk.Primary
+				default:
+					return tk.TextQuaternary
+				}
+			}))
 		return
 	}
-	border, fg := tk.Border, tk.TextDescription
-	ind := ui.Row().Style(s.Width(22), s.Height(22), s.Radius(11), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center), s.FontSize(12), s.FontWeight(500))
-	switch status {
-	case StepError:
-		border, fg = tk.Error, tk.Error
-	case StepFinish:
-		border, fg = tk.Primary, tk.Primary
-	case StepProcess:
-		border, fg = tk.Primary, tk.PrimaryForeground
-		ind.Style(s.Background(tk.Primary))
-	case stepGuide:
-		fg = tk.TextSecondary
-	}
-	ind.Style(s.BorderWidth(1), s.BorderColor(border)).Style(s.TextColor(fg)).Children(func() {
-		switch {
-		case it.Icon != nil:
+	ind := ui.Row().Style(s.Width(22), s.Height(22), s.Radius(11), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center), s.FontSize(12), s.FontWeight(500),
+		s.BorderWidth(1), s.Dynamic(func() s.Attr {
+			switch status() {
+			case StepError:
+				return s.Of(s.BorderColor(tk.Error), s.TextColor(tk.Error))
+			case StepFinish:
+				return s.Of(s.BorderColor(tk.Primary), s.TextColor(tk.Primary))
+			case StepProcess:
+				return s.Of(s.BorderColor(tk.Primary), s.TextColor(tk.PrimaryForeground), s.Background(tk.Primary))
+			case stepGuide:
+				return s.Of(s.BorderColor(tk.Border), s.TextColor(tk.TextSecondary))
+			default:
+				return s.Of(s.BorderColor(tk.Border), s.TextColor(tk.TextDescription))
+			}
+		}))
+	ind.Children(func() {
+		if it.Icon != nil {
 			ui.Icon(it.Icon).Style(s.FontSize(12))
-		case status == StepFinish:
-			ui.Icon(lucide.Check()).Style(s.FontSize(12))
-		default:
-			ui.Text(strconv.Itoa(i + 1)).Style(s.FontFeatures("tnum"))
+			return
 		}
+		ui.DynamicOn(func() bool { return status() == StepFinish }, func(finished bool) {
+			if finished {
+				ui.Icon(lucide.Check()).Style(s.FontSize(12))
+			} else {
+				ui.Text(strconv.Itoa(i + 1)).Style(s.FontFeatures("tnum"))
+			}
+		})
 	})
 }
