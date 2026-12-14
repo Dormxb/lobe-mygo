@@ -157,7 +157,8 @@ func accordionSection(tk *theme.Tokens, acc *ui.AccordionParts, open *ui.Signal[
 			default:
 				content.Style(s.Padding(0, 0, 12, indent))
 			}
-			content.Style(s.FontSize(14), s.LineHeight(1.6), s.Enter(s.Y(6), s.Opacity(0)), s.Exit(s.Y(-6), s.Opacity(0)),
+			content.Style(s.FontSize(14), s.LineHeight(1.6),
+				s.Enter(s.Collapse(true), s.Y(6), s.Opacity(0)), s.Exit(s.Collapse(true), s.Y(-6), s.Opacity(0)),
 				ui.Animate(&ui.Transition{Animation: accordionHover, Pose: true, Opacity: true}))
 			panel(it.Key)
 		})

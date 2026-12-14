@@ -40,8 +40,9 @@ func imageTester(src ui.ImageSource, p ImageProps) *ui.Tester {
 
 func previewBox(t *testing.T, tt *ui.Tester) (ui.Rect, bool) {
 	t.Helper()
-	info, ok := tt.AccessNamed("Image preview")
-	return info.Bounds, ok
+	// The zoomed image can extend outside the window. Accessibility bounds
+	// describe only its visible part.
+	return tt.Find("Image preview")
 }
 
 func openPreview(t *testing.T, tt *ui.Tester) {

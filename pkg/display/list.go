@@ -53,6 +53,9 @@ type ListProps struct {
 	// their icon or avatar, as a side nav collapsing to a rail: follow its progress for the rows
 	// to slide along with its width.
 	Collapse float32
+	// CollapseReader supplies the current collapse progress when it changes after mounting.
+	// When provided, it takes precedence over Collapse.
+	CollapseReader ui.Reader[float32]
 	// RailWidth is the width the collapsed rows center in: the list's own when zero.
 	RailWidth float32
 	// OnSelect runs when a row is activated.
@@ -66,6 +69,10 @@ var listTransition = &ui.Transition{Animation: ui.Animation{Duration: 150 * time
 func List(p ListProps) ui.Element {
 	tk := theme.TokensOf()
 	root := ui.Column().Style(s.Gap(2), s.AlignSelf(s.Stretch))
+	collapse := func() float32 { return min(max(p.Collapse, 0), 1) }
+	if p.CollapseReader != nil {
+		collapse = func() float32 { return min(max(p.CollapseReader.Get(), 0), 1) }
+	}
 	switch p.Variant {
 	case ListFilled:
 		root.Style(s.Padding(4), s.Radius(tk.BorderRadiusLG), s.Background(tk.FillQuaternary))
@@ -78,13 +85,13 @@ func List(p ListProps) ui.Element {
 				ui.Box().Key(i).Style(s.Height(1), s.Margin(4, 0), s.AlignSelf(s.Stretch), s.Background(tk.BorderSecondary))
 				continue
 			}
-			listRow(tk, it, it.Key == p.Active, p, root.Size())
+			listRow(tk, it, it.Key == p.Active, p, collapse)
 		}
 	})
 	return root
 }
 
-func listRow(tk *theme.Tokens, it ListItem, active bool, p ListProps, size ui.Reader[ui.Size]) {
+func listRow(tk *theme.Tokens, it ListItem, active bool, p ListProps, collapse func() float32) {
 	cell := ui.Box().Key(it.Key).Style(s.AlignSelf(s.Stretch))
 	cell.Children(func() {
 		row := ui.ButtonBase().Label(it.Label).Disabled(it.Disabled).Style(s.Direction(s.Horizontal), s.Gap(12), s.Align(s.Center), s.Justify(s.Start), s.MinHeight(32), s.Padding(6, 12, 6, 12), s.Radius(tk.BorderRadius), s.FontSize(14), s.AlignSelf(s.Stretch)).Style(ui.Animate(listTransition))
@@ -93,7 +100,7 @@ func listRow(tk *theme.Tokens, it ListItem, active bool, p ListProps, size ui.Re
 			pad = 8
 			row.Style(s.Padding(0, 8, 0, 8))
 		}
-		k := min(max(p.Collapse, 0), 1)
+		canCollapse := p.CollapseReader != nil || p.Collapse > 0
 		fg := tk.TextSecondary
 		switch {
 		case it.Disabled:
@@ -126,8 +133,13 @@ func listRow(tk *theme.Tokens, it ListItem, active bool, p ListProps, size ui.Re
 				}
 			})
 			text := ui.Column().Style(s.Gap(1), s.Grow(1), s.Basis(0), s.MinWidth(0))
-			if k > 0 {
-				text.Style(s.Overflow(s.Clip)).Style(ui.LiveOpacity(1 - k))
+			if canCollapse {
+				text.Style(s.Dynamic(func() s.Attr {
+					if collapse() > 0 {
+						return s.Overflow(s.Clip)
+					}
+					return s.Of()
+				}), ui.LiveOpacity(func() float32 { return 1 - collapse() }))
 			}
 			text.Children(func() {
 				label := ui.Text(it.Label).Style(s.SingleLine(true))
@@ -138,12 +150,15 @@ func listRow(tk *theme.Tokens, it ListItem, active bool, p ListProps, size ui.Re
 					ui.Text(it.Description).Style(s.SingleLine(true), s.FontSize(12), s.LineHeight(1.4), s.TextColor(tk.TextDescription))
 				}
 			})
-			if it.Extra != "" && k < 1 {
-				ui.Text(it.Extra).Style(s.FontSize(12), s.TextColor(tk.TextDescription), s.NoShrink(true), s.Opacity(1-k))
+			if it.Extra != "" {
+				ui.Show(func() bool { return collapse() < 1 }, func() {
+					ui.Text(it.Extra).Style(s.FontSize(12), s.TextColor(tk.TextDescription), s.NoShrink(true),
+						ui.LiveOpacity(func() float32 { return 1 - collapse() }))
+				})
 			}
 		})
-		if k > 0 {
-			railRow(row, lead, k, pad, p.RailWidth, size)
+		if canCollapse {
+			railRow(row, lead, collapse, pad, p.RailWidth, cell.Size())
 		}
 		if p.OnSelect != nil {
 			row.OnClick(func() { p.OnSelect(it.Key) })
@@ -159,19 +174,33 @@ func listRow(tk *theme.Tokens, it ListItem, active bool, p ListProps, size ui.Re
 }
 
 // railRow narrows each row toward a square centered in the rail.
-func railRow(row, lead ui.Element, k, pad, rail float32, listSize ui.Reader[ui.Size]) {
+func railRow(row, lead ui.Element, collapse func() float32, pad, rail float32, cellSize ui.Reader[ui.Size]) {
 	rowSize, leadSize := row.Size(), lead.Size()
-	lerp := func(a, b float32) float32 { return a + (b-a)*k }
+	// A list mounted already collapsed needs its square geometry before
+	// the first layout publishes the row and icon sizes.
+	_, initialHeight := row.MeasureWithin(1e30, 1e30)
+	initialGlyph, _ := lead.MeasureWithin(1e30, 1e30)
 	row.Style(s.Dynamic(func() s.Attr {
-		sq, glyph, width := rowSize.Get().Height, leadSize.Get().Width, listSize.Get().Width
-		if sq <= 0 || glyph <= 0 || width <= 0 {
+		k := collapse()
+		if k == 0 {
 			return s.Of()
 		}
+		sq, glyph, width := rowSize.Get().Height, leadSize.Get().Width, cellSize.Get().Width
+		if sq == 0 {
+			sq, glyph = initialHeight, initialGlyph
+		}
+		if width <= 0 && k < 1 {
+			return s.Of()
+		}
+		padding := s.Padding(6, lerp(pad, 0, k), 6, lerp(pad, (sq-glyph)/2, k))
 		railWidth := rail
 		if railWidth <= 0 {
+			if k == 1 {
+				return s.Of(s.AlignSelf(s.Center), s.Width(sq), s.Gap(0), padding)
+			}
 			railWidth = width
 		}
-		return s.Of(s.AlignSelf(s.Start), s.Width(lerp(width, sq)), s.Gap(lerp(12, 0)),
-			s.Margin(0, 0, 0, lerp(0, (railWidth-sq)/2)), s.Padding(6, lerp(pad, 0), 6, lerp(pad, (sq-glyph)/2)))
+		return s.Of(s.AlignSelf(s.Start), s.Width(lerp(width, sq, k)), s.Gap(lerp(12, 0, k)),
+			s.Margin(0, 0, 0, k*(railWidth-sq)/2), padding)
 	}))
 }

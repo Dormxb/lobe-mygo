@@ -65,12 +65,18 @@ func TestImageGroupSwitchesBetweenImages(t *testing.T) {
 		t.Errorf("the shown image's thumbnail stays visible under the backdrop: %+v", got)
 	}
 	tt.Key(0, ui.KeyEscape)
-	tt.Advance(250 * time.Millisecond)
-	tt.Frame()
+	tt.Advance(150 * time.Millisecond)
 	r, ok := previewBox(t, tt)
+	if !ok {
+		t.Fatal("preview disappeared during its return flight")
+	}
 	cx := r.X + r.W/2
-	if d1, d2 := abs(cx-(one.X+40)), abs(cx-(two.X+40)); !ok || d1 >= d2 {
+	if d1, d2 := abs(cx-(one.X+40)), abs(cx-(two.X+40)); d1 >= d2 {
 		t.Errorf("closing from the first image: center %v is %v from its thumbnail and %v from the one opened, want it flying to the first", cx, d1, d2)
+	}
+	tt.Advance(time.Second)
+	if _, ok := previewBox(t, tt); ok {
+		t.Error("preview remains after its return flight")
 	}
 }
 

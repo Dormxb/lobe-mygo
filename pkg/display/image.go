@@ -113,13 +113,16 @@ func Image(src ui.ImageSource, p ImageProps) ui.Element {
 		root.Style(s.BorderWidth(1), s.BorderColor(tk.BorderSecondary)).Style(s.Background(tk.FillTertiary))
 	}
 
-	v, index := newImageViewer(), 0
-	item := viewerItem{src: src, onDownload: p.OnDownload}
-	if p.Gallery != nil && previewable {
-		v, index = p.Gallery.viewer, len(p.Gallery.items)
-		p.Gallery.items = append(p.Gallery.items, item)
-	}
+	var v *imageViewer
+	index := 0
+	item := viewerItem{src: src, onDownload: p.OnDownload, thumbnail: root}
 	if previewable {
+		if p.Gallery == nil {
+			v = newImageViewer()
+		} else {
+			v, index = p.Gallery.viewer, len(p.Gallery.items)
+			p.Gallery.items = append(p.Gallery.items, item)
+		}
 		root.OnClick(func() { v.openAt(index) })
 	}
 	root.Children(func() {
@@ -136,13 +139,14 @@ func Image(src ui.ImageSource, p ImageProps) ui.Element {
 			} else {
 				img.Style(s.MaxWidth(s.Percent(100)))
 			}
-			img.Style(ui.LiveOpacity(func() float32 {
-				st := v.state.Get()
-				if previewable && st.open && st.index == index {
-					return 0
-				}
-				return 1
-			}))
+			if previewable {
+				img.Style(ui.LiveOpacity(func() float32 {
+					if v.state.Get().index == index && v.shown() {
+						return 0
+					}
+					return 1
+				}))
+			}
 		}
 		if p.Actions != nil {
 			hovered := ui.NewSignal(false)

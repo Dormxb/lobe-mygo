@@ -85,17 +85,19 @@ func TestListActionsShowOnHover(t *testing.T) {
 	}
 }
 
-func railTester(collapse *float32, width float32) *ui.Tester {
+func railTester(p ListProps, width float32) *ui.Tester {
+	p.Active, p.RailWidth = "home", 53
+	p.Items = []ListItem{
+		{Key: "home", Label: "Home", Icon: lucide.House()},
+		{Key: "files", Label: "Files", Icon: lucide.Folder()},
+		{Key: "rene", Label: "Rene Wang", Description: "Playing Cursor", Avatar: func() {
+			ui.Box().Style(s.Width(36), s.Height(36), s.Background(s.RGB(20, 120, 220))).Label("avatar")
+		}},
+	}
 	return ui.NewTester(func() {
 		theme.Apply()
 		ui.Column().Style(s.Width(width)).Children(func() {
-			List(ListProps{Active: "home", Collapse: *collapse, RailWidth: 53, Items: []ListItem{
-				{Key: "home", Label: "Home", Icon: lucide.House()},
-				{Key: "files", Label: "Files", Icon: lucide.Folder()},
-				{Key: "rene", Label: "Rene Wang", Description: "Playing Cursor", Avatar: func() {
-					ui.Box().Style(s.Width(36), s.Height(36), s.Background(s.RGB(20, 120, 220))).Label("avatar")
-				}},
-			}})
+			List(p)
 		})
 	}, 400, 300)
 }
@@ -113,8 +115,7 @@ func glyphX(t *testing.T, tt *ui.Tester, bg s.Color, row ui.Rect) float32 {
 
 func TestListCollapsedRailCentersSquareRows(t *testing.T) {
 	tk := theme.Light()
-	collapse := float32(1)
-	tt := railTester(&collapse, 53)
+	tt := railTester(ListProps{Collapse: 1}, 53)
 	home, _ := tt.AccessByRole(ui.RoleButton, "Home")
 	if home.Bounds.W != home.Bounds.H {
 		t.Errorf("collapsed active row %+v, want a square", home.Bounds)
@@ -137,11 +138,11 @@ func TestListCollapsedRailCentersSquareRows(t *testing.T) {
 }
 
 func TestListCollapseMovesRowsAlongTheWay(t *testing.T) {
-	collapse := float32(0)
-	tt := railTester(&collapse, 300)
+	collapse := ui.NewSignal(float32(0))
+	tt := railTester(ListProps{CollapseReader: collapse}, 300)
 	av, _ := tt.Find("avatar")
 	open := av.X
-	collapse = 0.5
+	collapse.Set(0.5)
 	tt.Frame()
 	av, _ = tt.Find("avatar")
 	half := av.X
