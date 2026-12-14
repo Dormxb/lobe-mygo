@@ -84,6 +84,24 @@ func TestDrawerComesFromItsSide(t *testing.T) {
 	}
 }
 
+func TestDrawerKeepsItsSizeWhileEntering(t *testing.T) {
+	shown := ui.NewSignal(false)
+	var panel ui.Element
+	tt := ui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			ui.Show(shown.Get, func() {
+				panel = ui.Box().Style(s.Width(120), s.Height(80), Drawer(Right))
+			})
+		})
+	}, 300, 300)
+	shown.Set(true)
+	tt.Frame()
+	tt.Advance(120 * time.Millisecond)
+	if b := panel.Bounds(); b.X <= 90 || b.X >= 210 || b.W != 120 || b.H != 80 {
+		t.Errorf("drawer while entering = %+v, want full size between the starting and resting positions", b)
+	}
+}
+
 func TestPopupOffsetStartsAtTheAnchor(t *testing.T) {
 	cases := []struct {
 		side Side
