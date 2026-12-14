@@ -80,6 +80,10 @@ func TestHeaderBottomBorderAndBackground(t *testing.T) {
 	}
 }
 
+func TestHeaderGlass(t *testing.T) {
+	testkit.CheckGlassOpacity(t, theme.Light().BgLayout, 0.4, func() { Header(HeaderProps{}) })
+}
+
 func sideNavApp(h int) (*ui.Tester, ui.Element) {
 	var nav ui.Element
 	tt := ui.NewTester(func() {

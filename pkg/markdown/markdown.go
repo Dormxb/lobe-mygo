@@ -56,6 +56,10 @@ type MarkdownProps struct {
 	// FullFeaturedCodeBlock shows code blocks with Highlighter's full-featured header; without
 	// it a block of one short line shows as a Snippet.
 	FullFeaturedCodeBlock bool
+	// Code overrides rendering for the listed fence languages, matched exactly by the first
+	// word of the fence's info string. Read the block's Code and Open in bindings to follow it
+	// while it streams. Unmatched languages use the usual Snippet or Highlighter.
+	Code map[string]func(*mmd.CodeBlockView)
 	// OnLink handles a click on a link, given its destination. By default web links open in the
 	// browser and heading anchors scroll in place.
 	OnLink func(url string)
@@ -137,6 +141,7 @@ func Markdown[V ui.StringValue](src V, p MarkdownProps) *mmd.ViewElement {
 		Reveal:    &reveal,
 		OnLink:    p.OnLink,
 		LoadImage: p.LoadImage,
+		Code:      p.Code,
 	}
 	size := o.Theme.FontSize * 0.85
 	full := p.FullFeaturedCodeBlock

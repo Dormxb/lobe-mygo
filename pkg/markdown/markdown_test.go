@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	mmd "github.com/egoist/mygo/ui/markdown"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
@@ -85,6 +86,25 @@ func TestMarkdownRendersWithLobeCodeBlocks(t *testing.T) {
 	}
 	if _, ok := tt.AccessByRole(ui.RoleButton, "Copy code"); ok {
 		t.Error("mygo's default code block still shows")
+	}
+}
+
+func TestMarkdownCodeHookOverridesOnlyItsLanguage(t *testing.T) {
+	src := doc + "\n```diagram wide\na --> b\n```\n"
+	var language, info string
+	tt := mdTester(src, MarkdownProps{Code: map[string]func(*mmd.CodeBlockView){
+		"diagram": func(block *mmd.CodeBlockView) {
+			language, info = block.Language, block.Info
+			ui.Text(func() string { return "Diagram: " + block.Code() })
+		},
+	}})
+	if language != "diagram" || info != "diagram wide" || !tt.HasText("Diagram: a --> b") {
+		t.Errorf("hook received language %q, info %q and rendered %q", language, info, tt.Texts())
+	}
+	for _, name := range []string{"Code, Go", "Code, Shell"} {
+		if _, ok := tt.AccessByRole(ui.RoleGroup, name); !ok {
+			t.Errorf("missing default Lobe renderer %q", name)
+		}
 	}
 }
 

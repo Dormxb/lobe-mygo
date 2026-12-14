@@ -3,6 +3,8 @@ package layout
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/lobehub/lobe-mygo/pkg/internal/surface"
+	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 type LayoutProps struct {
@@ -20,7 +22,7 @@ type LayoutProps struct {
 	// TocWidth is the width of the table of contents, and of the room kept at the left in its
 	// place without a Sidebar: as wide as Toc builds when zero.
 	TocWidth float32
-	// Footer builds the end of the page, under the content.
+	// Footer builds the end of the page, on a blurred surface under the content.
 	Footer func()
 	// Mobile leaves out the sidebar and moves the table of contents into the header.
 	Mobile bool
@@ -74,7 +76,8 @@ func Layout(p LayoutProps, content func()) ui.Element {
 					}
 				})
 				if p.Footer != nil {
-					ui.Column().Children(p.Footer)
+					footer := ui.Column()
+					(surface.Glass{Tint: theme.TokensOf().BgLayout}).Apply(footer).Children(p.Footer)
 				}
 			})
 		})

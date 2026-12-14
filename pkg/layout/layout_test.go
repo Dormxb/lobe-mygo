@@ -5,6 +5,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
@@ -29,6 +30,12 @@ func layoutTester(p LayoutProps, body float32) *ui.Tester {
 }
 
 var allSlots = LayoutProps{Header: func() {}, Sidebar: func() {}, Toc: func() {}, Footer: func() {}}
+
+func TestLayoutFooterGlass(t *testing.T) {
+	testkit.CheckGlass(t, theme.Light().BgLayout, func() {
+		Layout(LayoutProps{Footer: func() { ui.Box().Style(s.Height(48)) }}, func() { ui.Box().Style(s.Height(56)) })
+	})
+}
 
 func bounds(t *testing.T, tt *ui.Tester, name string) ui.Rect {
 	t.Helper()

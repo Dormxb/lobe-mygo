@@ -1,12 +1,13 @@
 package action
 
 import (
-	"github.com/lobehub/lobe-mygo/pkg/theme"
 	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/lobehub/lobe-mygo/pkg/internal/surface"
 	"github.com/lobehub/lobe-mygo/pkg/motion"
+	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 type SegmentedVariant int
@@ -24,6 +25,8 @@ type SegmentedProps struct {
 	Size theme.Size
 	// Block stretches the track across its parent and shares the width between the items.
 	Block bool
+	// Glass blurs the backdrop through the track's translucent surface.
+	Glass bool
 }
 
 type segmentedMatch struct{ selected *int }
@@ -58,6 +61,9 @@ func Segmented(selected *int, options []string, p SegmentedProps) ui.Element {
 		indicator = tk.FillSecondary
 	} else {
 		track.Style(s.Background(tk.BgLayout), s.BorderColor(tk.FillQuaternary))
+	}
+	if p.Glass {
+		surface.Glass{Tint: tk.BgLayout}.Apply(track)
 	}
 	if p.Block {
 		track.Style(s.AlignSelf(s.Stretch))

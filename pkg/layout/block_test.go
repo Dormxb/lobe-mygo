@@ -67,6 +67,12 @@ func TestBlockClickableHovers(t *testing.T) {
 	}
 }
 
+func TestBlockGlassFollowsTransparencyPreference(t *testing.T) {
+	testkit.CheckGlass(t, theme.Light().BgLayout, func() {
+		Block(BlockProps{Glass: true}).Style(s.Width(160), s.Height(56))
+	})
+}
+
 func TestClickableBlockLeavesNoStrayElement(t *testing.T) {
 	tt := ui.NewTester(func() {
 		theme.Apply()

@@ -38,12 +38,13 @@ type imageViewState struct {
 }
 
 type imageViewer struct {
-	state  *ui.Signal[imageViewState]
-	flight *ui.Animated
+	state   *ui.Signal[imageViewState]
+	flight  *ui.Animated
+	copying *ui.Signal[bool]
 }
 
 func newImageViewer() *imageViewer {
-	v := &imageViewer{state: ui.NewSignal(imageViewState{scale: 1})}
+	v := &imageViewer{state: ui.NewSignal(imageViewState{scale: 1}), copying: ui.NewSignal(false)}
 	v.flight = ui.AnimateTo(v.target, viewerPose)
 	return v
 }

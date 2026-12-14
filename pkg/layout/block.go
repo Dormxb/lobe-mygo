@@ -5,6 +5,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/lobehub/lobe-mygo/pkg/internal/surface"
 	"github.com/lobehub/lobe-mygo/pkg/motion"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
@@ -26,6 +27,8 @@ type BlockProps struct {
 	Clickable bool
 	// Shadow lifts the block with a soft layered shadow in the border colors.
 	Shadow bool
+	// Glass blurs the backdrop through a translucent surface.
+	Glass bool
 }
 
 var blockTransition = &ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: motion.EaseOut}, Colors: true}
@@ -55,6 +58,19 @@ func Block(p BlockProps) ui.Element {
 		if p.Clickable {
 			b.Style(s.Hover(s.Background(tk.FillSecondary)))
 		}
+	}
+	if p.Glass {
+		glass := surface.Glass{Tint: tk.BgLayout}
+		if p.Variant == BlockOutlined {
+			glass.Tint = tk.BgContainer
+		} else if p.Clickable {
+			fill := tk.FillSecondary
+			if p.Variant == BlockBorderless {
+				fill = tk.FillTertiary
+			}
+			glass.Hover = tk.BgLayout.Mix(s.RGB(fill.R, fill.G, fill.B), float32(fill.A)/255)
+		}
+		glass.Apply(b)
 	}
 	if p.Shadow {
 		b.Style(s.Shadow(

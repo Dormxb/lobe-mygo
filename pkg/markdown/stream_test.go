@@ -86,3 +86,40 @@ func TestStreamingGrowsInPlace(t *testing.T) {
 		t.Errorf("texts %q, revealed %v", tt.Texts(), a.revealed.Get())
 	}
 }
+
+func TestMarkdownCodeHookFollowsStream(t *testing.T) {
+	src := ui.NewSignal("```diagram\nfirst\n")
+	done := ui.NewSignal(false)
+	builds := 0
+	tt := ui.NewTester(func() {
+		theme.Apply()
+		Markdown(src, MarkdownProps{Done: done.Get, Code: map[string]func(*mmd.CodeBlockView){
+			"diagram": func(block *mmd.CodeBlockView) {
+				builds++
+				ui.Text(func() string {
+					state := "Closed"
+					if block.Open() {
+						state = "Open"
+					}
+					return state + ": " + strings.Join(strings.Fields(block.Code()), " ")
+				})
+			},
+		}})
+	}, 600, 400)
+	advance := func() {
+		for range 15 {
+			tt.Advance(50 * time.Millisecond)
+			tt.Frame()
+		}
+	}
+	advance()
+	if !tt.HasText("Open: first") {
+		t.Fatalf("texts while fence is open: %q", tt.Texts())
+	}
+	src.Set("```diagram\nfirst\nsecond\n```\n")
+	done.Set(true)
+	advance()
+	if !tt.HasText("Closed: first second") || builds != 1 {
+		t.Errorf("texts after closing the fence: %q, hook calls: %d", tt.Texts(), builds)
+	}
+}

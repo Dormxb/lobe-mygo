@@ -6,6 +6,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/l10n"
+	"github.com/lobehub/lobe-mygo/pkg/internal/surface"
 	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"github.com/lobehub/lobe-mygo/pkg/motion"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -45,6 +46,8 @@ type AlertProps struct {
 	// Selectable lets people select and copy the title and description, for a message they may
 	// pass on, such as an error's details.
 	Selectable bool
+	// Glass blurs the backdrop through a translucent surface.
+	Glass bool
 }
 
 var closeTransition = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 160 * time.Millisecond, Ease: motion.EaseOut}, Colors: true, Pose: true})
@@ -67,11 +70,16 @@ func Alert(title string, p AlertProps) ui.Element {
 	default:
 		root.Style(s.Padding(10, 12))
 	}
+	tint := tk.BgLayout
 	switch p.Variant {
 	case Soft:
-		root.Style(s.Background(theme.Mix(tk.BgContainer, accent, share))).Style(s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 1, Color: accent.Alpha(ring), Inset: true}))
+		tint = theme.Mix(tk.BgContainer, accent, share)
+		root.Style(s.Background(tint)).Style(s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 1, Color: accent.Alpha(ring), Inset: true}))
 	case Outlined:
 		root.Style(s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 1, Color: tk.BorderSecondary, Inset: true}))
+	}
+	if p.Glass {
+		surface.Glass{Tint: tint}.Apply(root)
 	}
 
 	root.Children(func() {

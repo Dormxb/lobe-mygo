@@ -6,6 +6,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/l10n"
+	"github.com/lobehub/lobe-mygo/pkg/internal/surface"
 	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
@@ -15,8 +16,9 @@ func viewerPill(tk *theme.Tokens) ui.Element {
 }
 
 func (v *imageViewer) chrome(tk *theme.Tokens, items []viewerItem, viewport ui.Reader[ui.Size]) {
-	icon := func(svg *ui.SVG, title string, fn func()) {
-		ui.ButtonBase().Key(title).Label(title).Style(
+	c := ui.Current()
+	icon := func(svg *ui.SVG, title string, fn func()) ui.Element {
+		return ui.ButtonBase().Key(title).Label(title).Style(
 			s.Width(36), s.Height(36), s.Radius(999), s.Justify(s.Center), s.Align(s.Center),
 			s.Cursor(s.CursorPointer), s.TextColor(tk.TextSecondary), ui.Animate(listTransition),
 			s.Hover(s.Background(tk.FillTertiary), s.TextColor(tk.Text)),
@@ -69,7 +71,8 @@ func (v *imageViewer) chrome(tk *theme.Tokens, items []viewerItem, viewport ui.R
 		})
 	}
 	ui.Row().Style(s.Position(s.Absolute), s.Bottom(16), s.Left(0), s.Right(0), s.Justify(s.Center)).Children(func() {
-		viewerPill(tk).Style(s.Padding(4, 6)).Children(func() {
+		pill := viewerPill(tk).Style(s.Padding(4, 6))
+		(surface.Glass{Tint: tk.BgLayout}).Apply(pill).Children(func() {
 			icon(lucide.RotateCcw(), l10n.Text("imageRotateLeft"), func() { rotate(-1) })
 			icon(lucide.RotateCw(), l10n.Text("imageRotateRight"), func() { rotate(1) })
 			icon(lucide.ZoomOut(), l10n.Text("imageZoomOut"), func() { zoom(1 / zoomStep) })
@@ -94,6 +97,14 @@ func (v *imageViewer) chrome(tk *theme.Tokens, items []viewerItem, viewport ui.R
 					icon(lucide.Shrink(), l10n.Text("imageFitToScreen"), func() { v.change((*imageViewState).reset) })
 				})
 			})
+			if imageClipboardAvailable() {
+				ui.Show(func() bool { return copyableImage(items[v.state.Get().index].src) }, func() {
+					icon(lucide.Copy(), l10n.Text("imageCopy"), func() {
+						v.copying.Set(true)
+						writeImageClipboard(c, items[v.state.Peek().index].src, tk.Dark, func() { v.copying.Set(false) })
+					}).Disabled(v.copying.Get)
+				})
+			}
 			ui.Show(func() bool { return items[v.state.Get().index].onDownload != nil }, func() {
 				icon(lucide.Download(), l10n.Text("download"), func() {
 					item := items[v.state.Peek().index]

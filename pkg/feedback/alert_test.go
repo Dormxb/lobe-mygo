@@ -35,6 +35,13 @@ func TestAlertSoftTintsByType(t *testing.T) {
 	}
 }
 
+func TestAlertGlassFollowsTransparencyPreference(t *testing.T) {
+	tk := theme.Light()
+	testkit.CheckGlass(t, theme.Mix(tk.BgContainer, tk.Error, 0.05), func() {
+		Alert("Error", AlertProps{Type: Error, Glass: true})
+	})
+}
+
 func TestAlertLaysOutIconTitleAndDescription(t *testing.T) {
 	tt := alertTester("Saved", AlertProps{})
 	if r, _ := tt.Find("Saved"); r.X != 12+16+10 || r.Y != 10 {

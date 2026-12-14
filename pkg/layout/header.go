@@ -3,6 +3,7 @@ package layout
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/lobehub/lobe-mygo/pkg/internal/surface"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
@@ -25,7 +26,8 @@ func Header(p HeaderProps) ui.Element {
 	if p.Mobile {
 		pad = 12
 	}
-	root := ui.Row().Style(s.Height(64), s.Padding(0, pad, 0, pad), s.Align(s.Center), s.Justify(s.SpaceBetween), s.AlignSelf(s.Stretch), s.NoShrink(true), s.Background(tk.BgLayout.Alpha(0.4)), s.BorderColor(tk.BorderSecondary), s.BorderWidth(0, 0, 1, 0))
+	root := ui.Row().Style(s.Height(64), s.Padding(0, pad, 0, pad), s.Align(s.Center), s.Justify(s.SpaceBetween), s.AlignSelf(s.Stretch), s.NoShrink(true), s.BorderColor(tk.BorderSecondary), s.BorderWidth(0, 0, 1, 0))
+	(surface.Glass{Tint: tk.BgLayout, Opacity: 0.4}).Apply(root)
 	slot := func(fn func()) {
 		if fn != nil {
 			fn()

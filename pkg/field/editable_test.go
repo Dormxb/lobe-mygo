@@ -58,7 +58,16 @@ func TestEditableTextEscapeCancels(t *testing.T) {
 	}
 	editing.Set(true)
 	tt.Frame()
-	if info, _ := tt.AccessByRole(ui.RoleTextField, ""); info.Value != "Lobe" {
+	info, ok := tt.AccessByRole(ui.RoleTextField, "")
+	if !ok || !info.Focused {
+		t.Fatal("externally reopening the editor did not focus its input")
+	}
+	if info.Value != "Lobe" {
 		t.Errorf("editing started from outside shows %q, want the value, not the cancelled draft", info.Value)
+	}
+	tt.Type(" UI")
+	tt.Key(0, ui.KeyEnter)
+	if v.Peek() != "Lobe UI" || editing.Peek() {
+		t.Errorf("after reopening and typing: value %q, editing %v", v.Peek(), editing.Peek())
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/lucide"
@@ -22,6 +23,15 @@ func groupTester(p ActionIconGroupProps, got *[]string) *ui.Tester {
 		p.OnChoose = func(k string) { *got = append(*got, k) }
 		ActionIconGroup(p)
 	}), 400, 300)
+}
+
+func TestActionIconGroupGlassFollowsTransparencyPreference(t *testing.T) {
+	testkit.CheckGlass(t, theme.Light().BgLayout, func() {
+		ActionIconGroup(ActionIconGroupProps{
+			Glass: true,
+			Items: []ActionGroupItem{{Key: "copy", Icon: lucide.Copy(), Label: "Copy"}},
+		}).Style(s.Width(160), s.Height(56), s.AlignSelf(s.Center))
+	})
 }
 
 func TestActionIconGroupItemsAndMenu(t *testing.T) {

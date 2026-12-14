@@ -71,8 +71,9 @@ var (
 )
 
 // Image shows src in a rounded frame and, clicked, opens it in a viewer over the window that
-// zooms with the wheel, a pinch, a double click or its toolbar and pans when dragged. Give src
-// nil with Loading or Failed while there is no picture to show.
+// zooms with the wheel, a pinch, a double click or its toolbar and pans when dragged. The viewer
+// can copy bitmaps and SVGs as PNG when the platform offers an image clipboard. Give src nil
+// with Loading or Failed while there is no picture to show.
 func Image(src ui.ImageSource, p ImageProps) ui.Element {
 	tk := theme.TokensOf()
 	w, h := p.Width, p.Height

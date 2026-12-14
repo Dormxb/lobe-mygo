@@ -108,6 +108,39 @@ func TestImagePreviewOpensFromTheThumbnail(t *testing.T) {
 	}
 }
 
+func TestImagePreviewToolbarGlass(t *testing.T) {
+	const half = 200
+	picture := image.NewRGBA(image.Rect(0, 0, half*2, 1200))
+	left, right := color.RGBA{B: 255, A: 255}, color.RGBA{R: 255, A: 255}
+	for y := range picture.Bounds().Dy() {
+		for x := range half {
+			picture.SetRGBA(x, y, left)
+			picture.SetRGBA(x+half, y, right)
+		}
+	}
+	tt := imageTester(ui.NewBitmap(picture), ImageProps{Size: 80})
+	openPreview(t, tt)
+	zoom, ok := tt.AccessByRole(ui.RoleButton, "Zoom in")
+	if !ok {
+		t.Fatal("missing viewer toolbar")
+	}
+	tint := theme.Light().BgLayout
+	y := zoom.Bounds.Y - 1
+	a, b := testkit.PixelAt(tt, winW, 398, y), testkit.PixelAt(tt, winW, 401, y)
+	if a.R <= testkit.Over(s.RGB(0, 0, 255), tint.Alpha(0.6)).R+5 || b.B <= testkit.Over(s.RGB(255, 0, 0), tint.Alpha(0.6)).B+5 {
+		t.Errorf("toolbar pixels %+v and %+v, want blur across the image's edge", a, b)
+	}
+	if want := testkit.Over(s.RGB(128, 0, 128), tint.Alpha(0.6)); !testkit.Near(a.Mix(b, 0.5), want) {
+		t.Errorf("toolbar pixels %+v and %+v, want a 60%% tint over the image (average %+v)", a, b, want)
+	}
+	tt.SetPreferences(ui.Preferences{ReduceTransparency: true})
+	for _, x := range []float32{398, 401} {
+		if got := testkit.PixelAt(tt, winW, x, y); !testkit.Near(got, tint) {
+			t.Errorf("toolbar at x=%g is %+v, want opaque %+v", x, got, tint)
+		}
+	}
+}
+
 func TestImagePreviewFitsLargeImagesInsideTheMargin(t *testing.T) {
 	tt := imageTester(solid(1600, 800), ImageProps{Width: 120, Height: 80})
 	openPreview(t, tt)

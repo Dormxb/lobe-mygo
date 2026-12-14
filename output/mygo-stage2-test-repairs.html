@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lobe-mygo · 阶段 2 测试修复</title>
+<style>
+  :root { color-scheme: light; background: #f6f2e9; color: #292723; font-family: "Songti SC", "Noto Serif CJK SC", Georgia, serif; }
+  * { box-sizing: border-box; }
+  body { max-width: 70rem; margin: auto; padding: clamp(1rem, 5vw, 4rem); font-size: 1rem; line-height: 1.75; }
+  header { border-bottom: 2px solid #234762; padding-bottom: 1rem; margin-bottom: 2rem; }
+  h1, h2 { color: #234762; line-height: 1.3; font-weight: 700; }
+  h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); }
+  h2 { font-size: 1.35rem; margin: 0 0 .65rem; }
+  section { margin-top: 2.2rem; }
+  a { color: #234762; text-underline-offset: .18em; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9em; overflow-wrap: anywhere; }
+  pre { padding: .75rem 1rem; background: #ebe6dc; overflow-x: auto; line-height: 1.6; }
+  nav ul { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; padding: 0; list-style: none; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  caption { text-align: left; color: #655e53; margin-bottom: .35rem; }
+  th, td { padding: .6rem .65rem; vertical-align: top; text-align: left; border-bottom: 1px solid #d7cdc0; overflow-wrap: anywhere; }
+  thead th { background: #ebe6dc; color: #234762; }
+  th:first-child { width: 37%; }
+  th:nth-child(2) { width: 17%; }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #d7cdc0; color: #655e53; }
+  @media (max-width: 44rem) { th, td { padding: .4rem .3rem; } th:first-child { width: 34%; } th:nth-child(2) { width: 20%; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>mygo 1.0 阶段 2 · 测试修复</h1>
+  <p><code>upgrade/mygo-1.0-beta</code> 以 <code>4a1ce27</code> 为基线，依赖 mygo <code>v1.0.0-beta.13</code>。</p>
+  <p>45 个历史失败全部通过。测试语义 17 项，组件回归 15 项，两类同时涉及 13 项。</p>
+</header>
+<main>
+<section aria-labelledby="validation">
+  <h2 id="validation">验收</h2>
+  <ul>
+    <li><code>go build ./...</code> 通过。</li>
+    <li><code>go test ./... -count=1</code> 通过，包含 <code>pkg/code</code>。</li>
+    <li><code>go tool mygo vet .</code> 通过，无 finding。</li>
+    <li><code>go mod verify</code> 通过。<code>git diff --check</code> 通过。</li>
+  </ul>
+  <p><code>pkg/code</code> 的原始模块缓存缺少 <code>gozxing v0.1.1</code> 的 ZIP。<code>-mod=mod</code> 在离线代理配置下仍然失败，两个 HTTPS 代理也因 DNS 解析失败而无法下载。改用已有的完整模块缓存后，二维码测试通过，模块声明与校验记录保持原样。</p>
+  <p>验证使用 Go 1.27.5。命令在具有完整模块缓存的本机环境运行。</p>
+  <pre><code>unset GOROOT
+export GOMODCACHE=/Users/simple/go/pkg/mod
+export GOCACHE=/tmp/lobe-stage1-gocache
+export GOPROXY=off
+go build ./...
+go test ./... -count=1
+go tool mygo vet .
+go mod verify</code></pre>
+  <p>桌面和 Gallery 示例的人工交互验收仍待进行。现有 Toast 测试覆盖同时显示两条通知，第四条入队后较早通知重新进入可见堆叠的顺序仍待验证。</p>
+</section>
+<nav aria-label="失败用例索引"><ul><li><a href="#action"><code>pkg/action</code></a></li><li><a href="#display"><code>pkg/display</code></a></li><li><a href="#feedback"><code>pkg/feedback</code></a></li><li><a href="#field"><code>pkg/field</code></a></li><li><a href="#form"><code>pkg/form</code></a></li><li><a href="#layout"><code>pkg/layout</code></a></li></ul></nav>
+
+<section id="action" aria-labelledby="action-title">
+  <h2 id="action-title"><code>pkg/action</code></h2>
+  <table>
+    <caption>1 个原始失败用例</caption>
+    <thead><tr><th scope="col">测试</th><th scope="col">根因分类</th><th scope="col">根因与修复</th></tr></thead>
+    <tbody><tr><th scope="row"><code>TestActionIconCustomSizes</code></th><td>测试语义</td><td>布局引擎返回的浮点宽高有尾数误差。以 0.001 DIP 容差比较，保留图标绘制宽度检查。</td></tr></tbody>
+  </table>
+</section>
+<section id="display" aria-labelledby="display-title">
+  <h2 id="display-title"><code>pkg/display</code></h2>
+  <table>
+    <caption>10 个原始失败用例</caption>
+    <thead><tr><th scope="col">测试</th><th scope="col">根因分类</th><th scope="col">根因与修复</th></tr></thead>
+    <tbody><tr><th scope="row"><code>TestAccordionPanelAnimatesOpen</code></th><td>组件回归</td><td>恢复进入和退出样式中的 s.Collapse。检查展开途中相邻标题随面板高度移动。</td></tr>
+<tr><th scope="row"><code>TestAccordionContentFadesIn</code></th><td>测试语义</td><td>Tester.Advance 自带一帧。提前采样并保留文字亮度的过渡断言。</td></tr>
+<tr><th scope="row"><code>TestAgentAvatarTilt</code></th><td>测试语义</td><td>分别挂载固定倾角和无倾角头像，通过像素对比验证倾斜。</td></tr>
+<tr><th scope="row"><code>TestAgentAvatarAnimates</code></th><td>测试语义</td><td>分别挂载静态及动画头像，推进 Tester 时钟并比较各自的画面。</td></tr>
+<tr><th scope="row"><code>TestAgentAvatarAsksForFramesOnlyWhenAnimated</code></th><td>测试语义</td><td>对独立挂载的静态和动画实例检查下一帧请求。</td></tr>
+<tr><th scope="row"><code>TestImagePreviewOpensFromTheThumbnail</code></th><td>组件回归</td><td>记录缩略图元素，以弹簧进度插值到预览位置，检查打开中间帧尺寸。</td></tr>
+<tr><th scope="row"><code>TestImagePreviewZooms</code></th><td>测试语义</td><td>通过 Tester.Find 读取放大后未被视口裁剪的几何边界，继续验证缩放锚点和拖动。</td></tr>
+<tr><th scope="row"><code>TestImageGroupSwitchesBetweenImages</code></th><td>组件回归</td><td>关闭时保留退出画面并飞回当前图片的缩略图，验证回程位置及结束后卸载。</td></tr>
+<tr><th scope="row"><code>TestListCollapsedRailCentersSquareRows</code></th><td>组件回归</td><td>在首次布局发布尺寸前测量行和图标，使初始收起的行首帧即可居中并呈方形。</td></tr>
+<tr><th scope="row"><code>TestListCollapseMovesRowsAlongTheWay</code></th><td>测试语义＋组件回归</td><td>测试以信号驱动收起。List 新增可选 CollapseReader，绑定行宽、图标位置及标签显隐。</td></tr></tbody>
+  </table>
+</section>
+<section id="feedback" aria-labelledby="feedback-title">
+  <h2 id="feedback-title"><code>pkg/feedback</code></h2>
+  <table>
+    <caption>16 个原始失败用例</caption>
+    <thead><tr><th scope="col">测试</th><th scope="col">根因分类</th><th scope="col">根因与修复</th></tr></thead>
+    <tbody><tr><th scope="row"><code>TestDrawerSlidesOutAndThenGoes</code></th><td>测试语义＋组件回归</td><td>用像素读取退出快照。背板单独做颜色淡出，抽屉在移动期间保持自己的不透明度。</td></tr>
+<tr><th scope="row"><code>TestFloatingPanelEntersFromBelow</code></th><td>组件回归</td><td>用保留的 Animated 值驱动位置和不透明度，测试读取变换后的面板边界。</td></tr>
+<tr><th scope="row"><code>TestFloatingPanelLinesUnderTheHeaderAndOverTheFooter</code></th><td>测试语义</td><td>用 TesterOptions 指定挂载时的明暗主题，检查页眉和页脚的分隔线。</td></tr>
+<tr><th scope="row"><code>TestFloatingSheetOpensAndClosesByHeight</code></th><td>组件回归</td><td>用动画值驱动开关高度，拖动期间直接跟随指针。</td></tr>
+<tr><th scope="row"><code>TestFloatingSheetSnapPoints</code></th><td>测试语义</td><td>用一次 Move 模拟快速甩动，避免额外帧改变 Tester 计算的手势速度。</td></tr>
+<tr><th scope="row"><code>TestFloatingSheetActiveSnapPoint</code></th><td>测试语义＋组件回归</td><td>新增可选 ActiveSnapPointFunc，测试用信号改变吸附点，原有静态参数仍可用。</td></tr>
+<tr><th scope="row"><code>TestFloatingSheetShowsWhenOpenFromTheStart</code></th><td>测试语义</td><td>推进一帧，等待首轮布局发布容器尺寸后验证初始高度。</td></tr>
+<tr><th scope="row"><code>TestModalAnimatesOut</code></th><td>测试语义＋组件回归</td><td>检查退出快照的绘制帧，背板颜色独立淡出。</td></tr>
+<tr><th scope="row"><code>TestModalPanelScalesInFromTheCenter</code></th><td>测试语义</td><td>在缩放仍可见的第二个动画帧取样，保留首次打开和再次打开两项检查。</td></tr>
+<tr><th scope="row"><code>TestModalStaysBuiltWhileItAnimatesOut</code></th><td>测试语义</td><td>退出快照还会绘制，实时文本树已卸载。改用像素验证退出中途仍看得见标题及结束后消失。</td></tr>
+<tr><th scope="row"><code>TestModalOpenedByAClickScalesIn</code></th><td>测试语义</td><td>ClickAt 已推进一帧，之后再推进一帧采样中途缩放。</td></tr>
+<tr><th scope="row"><code>TestProgressLineFillsAndAnimates</code></th><td>测试语义＋组件回归</td><td>新增 ProgressValue 读取信号，更新标签、无障碍范围及进度填充，验证 300 ms 动画的中间状态。</td></tr>
+<tr><th scope="row"><code>TestSpinOverContent</code></th><td>测试语义＋组件回归</td><td>新增 SpinningFunc 并用 ui.Show 控制遮罩。测试切换信号，检查原内容始终存在。</td></tr>
+<tr><th scope="row"><code>TestToastShowsAtTheBottomRight</code></th><td>测试语义＋组件回归</td><td>使用状态节点检查外框，用描述文字检查 18 DIP 图标及间距，恢复右下角定位和卡片布局。</td></tr>
+<tr><th scope="row"><code>TestToastsStackAndExpandOnHover</code></th><td>组件回归</td><td>恢复以实测卡片高度计算的折叠堆叠和悬停展开，检查展开后 12 DIP 间距。</td></tr>
+<tr><th scope="row"><code>TestToastOlderLayerPeeksExactly12</code></th><td>组件回归</td><td>恢复旧卡片相对于当前卡片的 12 DIP 露出量，使用像素检查边界内外。</td></tr></tbody>
+  </table>
+</section>
+<section id="field" aria-labelledby="field-title">
+  <h2 id="field-title"><code>pkg/field</code></h2>
+  <table>
+    <caption>1 个原始失败用例</caption>
+    <thead><tr><th scope="col">测试</th><th scope="col">根因分类</th><th scope="col">根因与修复</th></tr></thead>
+    <tbody><tr><th scope="row"><code>TestEditableTextEscapeCancels</code></th><td>测试语义＋组件回归</td><td>新增 EditableTextSignal 以支持外部开启编辑。测试写信号，通过 Escape 丢弃草稿并确认再次开启时从已保存值开始。</td></tr></tbody>
+  </table>
+</section>
+<section id="form" aria-labelledby="form-title">
+  <h2 id="form-title"><code>pkg/form</code></h2>
+  <table>
+    <caption>8 个原始失败用例</caption>
+    <thead><tr><th scope="col">测试</th><th scope="col">根因分类</th><th scope="col">根因与修复</th></tr></thead>
+    <tbody><tr><th scope="row"><code>TestRequiredShowsOnBlurAfterAnEdit</code></th><td>测试语义＋组件回归</td><td>输入框保持可交互的最小宽度。ResetTo 重建已挂载控件，旧控件清理只移除自身登记。测试输入及清除后切换焦点。</td></tr>
+<tr><th scope="row"><code>TestSubmitValidatesEverything</code></th><td>测试语义＋组件回归</td><td>通过真实输入事件清空值并提交。验证读取当前值，提交时每个字段只发起一次检查。</td></tr>
+<tr><th scope="row"><code>TestAsyncValidationAndDirtyFooter</code></th><td>测试语义＋组件回归</td><td>编辑回调通知表单读当前值并刷新脏状态，等待异步结果提交到 UI，再验证禁止提交及重置。</td></tr>
+<tr><th scope="row"><code>TestValuesChangeDebounces</code></th><td>组件回归</td><td>在输入的 OnChange 通知后重置表单去抖计时，使用 Tester 时钟验证最后一次编辑后只回调一次。</td></tr>
+<tr><th scope="row"><code>TestErrorTextColorAndPlacement</code></th><td>测试语义＋组件回归</td><td>由输入事件清空并触发校验。实际输入框宽度可用，保留错误文本颜色和右对齐位置断言。</td></tr>
+<tr><th scope="row"><code>TestResetForgetsServerErrors</code></th><td>组件回归</td><td>编辑通知恢复重置按钮，重置刷新已挂载字段并清除其它字段的服务端错误。</td></tr>
+<tr><th scope="row"><code>TestDepsRecheckDependentFields</code></th><td>组件回归</td><td>确认字段被触碰后，密码编辑回调重新校验其依赖，验证不匹配错误的出现和消失。</td></tr>
+<tr><th scope="row"><code>TestFormSpeaksChinese</code></th><td>测试语义＋组件回归</td><td>切换语言后通过真实输入事件制造必填错误，并检查本地化错误、脏状态提示和重置按钮。</td></tr></tbody>
+  </table>
+</section>
+<section id="layout" aria-labelledby="layout-title">
+  <h2 id="layout-title"><code>pkg/layout</code></h2>
+  <table>
+    <caption>9 个原始失败用例</caption>
+    <thead><tr><th scope="col">测试</th><th scope="col">根因分类</th><th scope="col">根因与修复</th></tr></thead>
+    <tbody><tr><th scope="row"><code>TestSideNavMinHeightAndBorder</code></th><td>测试语义</td><td>通过 LayoutBounds 检查实际布局的最小高度，无障碍边界会随视口裁剪。</td></tr>
+<tr><th scope="row"><code>TestLayoutScrollsUnderAFixedHeader</code></th><td>测试语义</td><td>通过 Tester.Find 读取未被滚动视口裁剪的位置，检查内容滚过固定页眉。</td></tr>
+<tr><th scope="row"><code>TestDraggablePanelContentKeepsItsWidthWhileCollapsing</code></th><td>测试语义</td><td>点击真实折叠按钮，使用未裁剪的内容布局宽度和位置检查动画。</td></tr>
+<tr><th scope="row"><code>TestDraggableSideNavKeepsItsContentWidthWhileAnimating</code></th><td>测试语义</td><td>通过真实折叠与展开控制触发过渡，并检查未经裁剪的内容宽度。</td></tr>
+<tr><th scope="row"><code>TestDraggableSideNavReportsCollapseWithItsWidth</code></th><td>组件回归</td><td>使用随宽度变化的 CollapseReader 恢复连续收起进度，测试通过 effect 订阅。</td></tr>
+<tr><th scope="row"><code>TestDraggableSideNavCollapseFollowsADrag</code></th><td>组件回归</td><td>用实际受限拖动宽度计算收起比例，测试检查半程状态。</td></tr>
+<tr><th scope="row"><code>TestDraggableSideNavRailRowsShrinkWithoutAJump</code></th><td>组件回归</td><td>将收起进度绑定给 List，并用首次布局前的测量值避免切换到收起分支时跳回整宽。</td></tr>
+<tr><th scope="row"><code>TestSortableListRendersRowsWithHandles</code></th><td>测试语义</td><td>为 Gap 为 2 的配置建立独立挂载，保留间距检查。</td></tr>
+<tr><th scope="row"><code>TestSortableListDropsWithoutMovingRowsTwice</code></th><td>组件回归</td><td>重排提交时以新插槽为基准校正行偏移，避免重复应用拖动中的位移。</td></tr></tbody>
+  </table>
+</section>
+<section aria-labelledby="commits">
+  <h2 id="commits">提交</h2>
+  <p>原仓库的 .git 目录为只读，当前分支仍指向 4a1ce27。六个提交在同一基线的可写克隆中生成。</p>
+  <ol><li><code>6b67ec504016882dc6f0960b350190bf8b0d6179</code> test(action): tolerate fractional icon layout measurements</li>
+<li><code>6452218c5d09c9521a08e7379582f2fea4543f7b</code> fix(display): restore retained display transitions</li>
+<li><code>c15a4596eae34f749dd3c2664c7f3aa2e3146fa3</code> fix(feedback): restore retained overlays and feedback</li>
+<li><code>266035f930c091598ea2509b8216583421b6a3e7</code> fix(field): support retained editable text state</li>
+<li><code>ef1d333393d2323a53fd0c3f833062738dcd9dd2</code> fix(form): observe control edits and reset mounted fields</li>
+<li><code>7db48243b0014e332a2cdb3c403c2d905f473608</code> fix(layout): preserve sidebar and sortable row motion</li></ol>
+  <p>同目录提供 <a href="mygo-stage2-commits.bundle">增量 Git bundle</a>。已从原始基线在独立克隆中导入并验证快进到最后一个提交。</p>
+  <p>原工作区的修改已就位。在原分支仍指向基线且暂存区为空时，可以导入提交并保留工作文件。</p>
+  <pre><code>git diff --cached --quiet &amp;&amp;
+test "$(git rev-parse HEAD)" = 4a1ce2725c70fe6c3fdf6d47c4dd51ebb6fa7022 &amp;&amp;
+git fetch ./output/mygo-stage2-commits.bundle refs/heads/upgrade/mygo-1.0-beta &amp;&amp;
+git reset --mixed FETCH_HEAD</code></pre>
+</section>
+</main>
+<footer>
+  <p>逐项清单与阶段 1 的 45 个失败测试名称核对一致。</p>
+</footer>
+</body>
+</html>

@@ -1,11 +1,13 @@
 package action
 
 import (
+	"math"
+
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/lobehub/lobe-mygo/pkg/internal/surface"
 	"github.com/lobehub/lobe-mygo/pkg/overlay"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
-	"math"
 )
 
 type ActionIconVariant int
@@ -33,6 +35,8 @@ type ActionIconProps struct {
 	Danger bool
 	// Title names the button for assistive technology and shows as its tooltip.
 	Title string
+	// Glass blurs the backdrop through a translucent surface.
+	Glass bool
 }
 
 func ActionIcon(svg *ui.SVG, p ActionIconProps) ui.Element {
@@ -65,18 +69,33 @@ func styleActionIcon(b ui.Element, svg func() *ui.SVG, title func() string, acti
 	b.Style(style.Dynamic(func() style.Attr {
 		tk, on := theme.TokensOf(), active()
 		colors := func(state buttonState) style.Attr {
-			bg, border, _ := buttonColors(tk, actionIconSurface(p.Variant), state)
-			if on {
-				bg = actionIconActiveFill(tk, p.Variant, state)
-			}
+			bg, border := actionIconColors(tk, p.Variant, state, on)
 			return style.Of(style.Background(bg), style.BorderColor(border), style.TextColor(actionIconGlyphColor(tk, p.Danger, state)))
 		}
 		return style.Of(colors(buttonRest), style.Hover(colors(buttonHover)), style.Pressed(colors(buttonActive)))
 	}))
+	if p.Glass {
+		surface.ApplyGlass(b, func() surface.Glass {
+			tk, on := theme.TokensOf(), active()
+			tint := func(state buttonState) style.Color {
+				bg, _ := actionIconColors(tk, p.Variant, state, on)
+				return layer(tk.BgLayout, bg)
+			}
+			return surface.Glass{Tint: tint(buttonRest), Hover: tint(buttonHover), Pressed: tint(buttonActive)}
+		})
+	}
 	b.Children(func() {
 		ui.Icon(svg).Style(style.FontSize(glyph))
 	})
 	return b
+}
+
+func actionIconColors(tk *theme.Tokens, v ActionIconVariant, state buttonState, on bool) (bg, border style.Color) {
+	bg, border, _ = buttonColors(tk, actionIconSurface(v), state)
+	if on {
+		bg = actionIconActiveFill(tk, v, state)
+	}
+	return bg, border
 }
 
 func actionIconSize(s theme.Size) (box, radius, glyph float32) {

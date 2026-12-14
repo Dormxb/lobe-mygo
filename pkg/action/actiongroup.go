@@ -4,6 +4,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/l10n"
+	"github.com/lobehub/lobe-mygo/pkg/internal/surface"
 	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"github.com/lobehub/lobe-mygo/pkg/overlay"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -47,6 +48,8 @@ type ActionIconGroupProps struct {
 	Disabled bool
 	// Shadow lifts the group with a soft layered shadow in the border colors.
 	Shadow bool
+	// Glass blurs the backdrop through the group's shared translucent surface.
+	Glass bool
 }
 
 // ActionIconGroup shows icon buttons on one surface, with an optional More menu.
@@ -63,6 +66,16 @@ func ActionIconGroup(p ActionIconGroupProps) ui.Element {
 		root.Style(s.Hover(s.Background(tk.FillTertiary)))
 	default:
 		root.Style(s.Background(tk.FillTertiary))
+	}
+	if p.Glass {
+		glass := surface.Glass{Tint: tk.BgLayout}
+		switch p.Variant {
+		case GroupOutlined:
+			glass.Tint = tk.BgContainer
+		case GroupBorderless:
+			glass.Hover = layer(tk.BgLayout, tk.FillTertiary)
+		}
+		glass.Apply(root)
 	}
 	if p.Disabled {
 		root.Style(s.Opacity(0.5), s.Cursor(s.CursorNotAllowed))

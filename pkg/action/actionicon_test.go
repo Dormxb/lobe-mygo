@@ -117,6 +117,12 @@ func TestActionIconClicks(t *testing.T) {
 	}
 }
 
+func TestActionIconGlassFollowsTransparencyPreference(t *testing.T) {
+	testkit.CheckGlass(t, theme.Light().BgLayout, func() {
+		ActionIcon(solidGlyph, ActionIconProps{Glass: true, BlockSize: 96, GlyphSize: 10})
+	})
+}
+
 func TestActionIconTitleShowsTheLobeTooltip(t *testing.T) {
 	tk := theme.Light()
 	tt := ui.NewTester(testkit.Centered(func() {

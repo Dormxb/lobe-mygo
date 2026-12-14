@@ -1,13 +1,13 @@
 package action
 
 import (
-	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
-	"github.com/lobehub/lobe-mygo/pkg/theme"
 	"testing"
 	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
+	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 var periods = []string{"Day", "Week", "Month"}
@@ -76,6 +76,14 @@ func TestSegmentedBlockStretches(t *testing.T) {
 	if day.W != month.W {
 		t.Errorf("block items differ in width: Day %v, Month %v", day.W, month.W)
 	}
+}
+
+func TestSegmentedGlassFollowsTransparencyPreference(t *testing.T) {
+	selected := 0
+	testkit.CheckGlass(t, theme.Light().BgLayout, func() {
+		Segmented(&selected, []string{"One", "", "", ""}, SegmentedProps{Block: true, Glass: true}).
+			Style(s.Width(160), s.AlignSelf(s.Center))
+	})
 }
 
 func TestSegmentedIndicatorSlides(t *testing.T) {

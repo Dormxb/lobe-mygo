@@ -106,6 +106,9 @@ func TestCalendarKeys(t *testing.T) {
 	tt.ClickAt(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2})
 	tt.Frame()
 	tt.Key(0, ui.KeyRight)
+	if !tt.Focused("2026-12-01") {
+		t.Fatal("Right did not focus Dec 1 in the rebuilt calendar grid")
+	}
 	tt.Key(0, ui.KeyDown)
 	tt.Frame()
 	if !tt.HasText("Dec") {
