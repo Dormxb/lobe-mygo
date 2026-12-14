@@ -150,26 +150,24 @@ func TestDraggablePanelSeamLightsWhileResizing(t *testing.T) {
 
 func TestDraggablePanelContentKeepsItsWidthWhileCollapsing(t *testing.T) {
 	size, expanded := float32(280), true
+	var body ui.Element
 	tt := ui.NewTester(func() {
 		theme.Apply()
 		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch)).Children(func() {
 			ui.Text("main").Style(s.Grow(1))
 			DraggablePanel(&size, &expanded, DraggablePanelProps{}, func() {
-				ui.Box().Style(s.Height(40), s.AlignSelf(s.Stretch)).Label("body").Role(ui.RoleGroup)
+				ui.Box().Style(s.Height(40), s.AlignSelf(s.Stretch)).Ref(&body)
 			})
 		})
 	}, 800, 300)
-	tt.Frame()
-	expanded = false
-	tt.Frame()
-	tt.Advance(100 * time.Millisecond)
-	tt.Frame()
-	info, ok := tt.AccessByRole(ui.RoleGroup, "body")
-	if !ok {
-		t.Fatal("no body")
+	tt.MoveTo(ui.Point{X: 600, Y: 150})
+	tt.Advance(seamFade.Duration)
+	if err := tt.Click("Collapse panel"); err != nil {
+		t.Fatal(err)
 	}
-	if info.Bounds.W != 280 || info.Bounds.X <= 520 {
-		t.Errorf("content mid-collapse at x %v, %v wide: want it sliding out 280 wide", info.Bounds.X, info.Bounds.W)
+	tt.Advance(100 * time.Millisecond)
+	if b := body.LayoutBounds(); b.W != 280 || b.X <= 520 || b.X >= 800 {
+		t.Errorf("content mid-collapse at x %v, %v wide: want it sliding out 280 wide", b.X, b.W)
 	}
 }
 

@@ -32,7 +32,9 @@ func header(st *state, nav layout.SideNavState) {
 		ui.Row().Style(s.Padding(4), s.Margin(4), s.Gap(8), s.Align(s.Center)).Children(func() {
 			display.Avatar("🐶", display.AvatarProps{Size: 36, Background: theme.TokensOf().Blue})
 			if nav.Expanded {
-				ui.Row().Style(s.Grow(1), s.Basis(0), s.Gap(8), s.Align(s.Center), s.Opacity(1-nav.Collapse)).Children(func() {
+				ui.Row().Style(s.Grow(1), s.Basis(0), s.Gap(8), s.Align(s.Center), ui.LiveOpacity(func() float32 {
+					return 1 - nav.CollapseReader.Get()
+				})).Children(func() {
 					ui.Text("Canis workspace").Style(s.SingleLine(true), s.Grow(1), s.Basis(0))
 					action.ActionIcon(lucide.ChevronDown(), action.ActionIconProps{Size: theme.Small})
 				})
@@ -48,7 +50,7 @@ func header(st *state, nav layout.SideNavState) {
 }
 
 func rail(items []display.ListItem, st *state, nav layout.SideNavState) display.ListProps {
-	return display.ListProps{Items: items, Active: st.active.Get(), Collapse: nav.Collapse, RailWidth: nav.RailWidth, OnSelect: st.active.Set}
+	return display.ListProps{Items: items, Active: st.active.Get(), CollapseReader: nav.CollapseReader, RailWidth: nav.RailWidth, OnSelect: st.active.Set}
 }
 
 func body(st *state, nav layout.SideNavState) {

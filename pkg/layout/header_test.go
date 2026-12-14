@@ -80,8 +80,9 @@ func TestHeaderBottomBorderAndBackground(t *testing.T) {
 	}
 }
 
-func sideNavApp(h int) *ui.Tester {
-	return ui.NewTester(func() {
+func sideNavApp(h int) (*ui.Tester, ui.Element) {
+	var nav ui.Element
+	tt := ui.NewTester(func() {
 		theme.Apply()
 		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			SideNav(SideNavProps{
@@ -94,13 +95,14 @@ func sideNavApp(h int) *ui.Tester {
 					ui.Box().Style(s.Width(36), s.Height(36)).Label("bottom1")
 					ui.Box().Style(s.Width(36), s.Height(36)).Label("bottom2")
 				},
-			}).Label("sidenav")
+			}).Label("sidenav").Ref(&nav)
 		})
 	}, 400, float32(h))
+	return tt, nav
 }
 
 func TestSideNavLayout(t *testing.T) {
-	tt := sideNavApp(700)
+	tt, _ := sideNavApp(700)
 	nav, _ := tt.AccessNamed("sidenav")
 	if nav.Bounds.W != 58 || nav.Bounds.H != 700 {
 		t.Errorf("side nav %+v, want 58 wide and the full height", nav.Bounds)
@@ -129,10 +131,9 @@ func TestSideNavLayout(t *testing.T) {
 
 func TestSideNavMinHeightAndBorder(t *testing.T) {
 	tk := theme.Light()
-	tt := sideNavApp(500)
-	nav, _ := tt.AccessNamed("sidenav")
-	if nav.Bounds.H != 640 {
-		t.Errorf("height %v in a 500 window, want at least 640", nav.Bounds.H)
+	tt, rail := sideNavApp(500)
+	if h := rail.LayoutBounds().H; h != 640 {
+		t.Errorf("height %v in a 500 window, want at least 640", h)
 	}
 	if got := testkit.PixelAt(tt, 400, 57.5, 300); !testkit.Near(got, testkit.Over(tk.BgContainer, tk.BorderSecondary)) {
 		t.Errorf("right edge %+v, want the border", got)

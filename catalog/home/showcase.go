@@ -57,7 +57,9 @@ func sideHeader(tk *theme.Tokens, nav layout.SideNavState) {
 	ui.Row().Style(s.Height(56), s.Padding(0, 9), s.Gap(10), s.Align(s.Center)).Children(func() {
 		display.Avatar("🤯", display.AvatarProps{Size: 36, Background: tk.FillTertiary})
 		if nav.Expanded {
-			ui.Row().Style(s.Grow(1), s.Basis(0), s.Gap(4), s.Align(s.Center), s.Opacity(1-nav.Collapse)).Children(func() {
+			ui.Row().Style(s.Grow(1), s.Basis(0), s.Gap(4), s.Align(s.Center), ui.LiveOpacity(func() float32 {
+				return 1 - nav.CollapseReader.Get()
+			})).Children(func() {
 				ui.Text("LobeHub").Style(s.FontWeight(600), s.SingleLine(true), s.Grow(1), s.Basis(0))
 				action.ActionIcon(lucide.SquarePen(), action.ActionIconProps{Title: "New chat", Size: theme.Small})
 			})
@@ -85,7 +87,7 @@ func agentList(st *showcase, nav layout.SideNavState) {
 	}
 	ui.Column().Style(s.Padding(0, 0, 8, 0)).Children(func() {
 		display.List(display.ListProps{Items: items, Active: st.convs[st.active].name,
-			Collapse: nav.Collapse, RailWidth: nav.RailWidth, OnSelect: func(key string) {
+			CollapseReader: nav.CollapseReader, RailWidth: nav.RailWidth, OnSelect: func(key string) {
 				for i, cv := range st.convs {
 					if key == cv.name && i != st.active {
 						st.active, st.streaming = i, -1

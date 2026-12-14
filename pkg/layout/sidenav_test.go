@@ -58,6 +58,20 @@ func navWidth(t *testing.T, tt *ui.Tester) float32 {
 	return info.Bounds.W
 }
 
+func toggleSideNav(t *testing.T, tt *ui.Tester, label string) {
+	t.Helper()
+	nav, ok := tt.AccessNamed("sidenav")
+	if !ok {
+		t.Fatal("no side nav")
+	}
+	b := nav.Bounds
+	tt.MoveTo(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2})
+	tt.Advance(sideNavFade.Duration)
+	if err := tt.Click(label); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestDraggableSideNavSizes(t *testing.T) {
 	s := &sideNavState{expanded: true}
 	tt := dsnTester(s)
@@ -307,11 +321,11 @@ func stableTester(s *sideNavState) *ui.Tester {
 
 func bodyWidth(t *testing.T, tt *ui.Tester, label string) float32 {
 	t.Helper()
-	info, ok := tt.AccessNamed(label)
+	b, ok := tt.Find(label)
 	if !ok {
 		t.Fatalf("no %s body", label)
 	}
-	return info.Bounds.W
+	return b.W
 }
 
 func TestDraggableSideNavKeepsItsContentWidthWhileAnimating(t *testing.T) {
@@ -320,10 +334,8 @@ func TestDraggableSideNavKeepsItsContentWidthWhileAnimating(t *testing.T) {
 	if w := bodyWidth(t, tt, "wide"); w != 279 {
 		t.Fatalf("expanded body %v wide, want 279 inside the border", w)
 	}
-	s.expanded = false
-	tt.Frame()
+	toggleSideNav(t, tt, "Collapse side nav")
 	tt.Advance(100 * time.Millisecond)
-	tt.Frame()
 	if nav := navWidth(t, tt); nav >= 279 || nav <= 64 {
 		t.Fatalf("nav %v wide 100 ms into collapsing, want on its way", nav)
 	}
@@ -331,15 +343,12 @@ func TestDraggableSideNavKeepsItsContentWidthWhileAnimating(t *testing.T) {
 		t.Errorf("collapsing: body %v wide, want 279 kept and clipped", w)
 	}
 	tt.Advance(time.Second)
-	tt.Frame()
 	if w := bodyWidth(t, tt, "slim"); w != 63 {
 		t.Errorf("collapsed body %v wide, want 63", w)
 	}
 
-	s.expanded = true
-	tt.Frame()
+	toggleSideNav(t, tt, "Expand side nav")
 	tt.Advance(50 * time.Millisecond)
-	tt.Frame()
 	if w := bodyWidth(t, tt, "wide"); w != 279 {
 		t.Errorf("expanding: body %v wide, want 279 at once", w)
 	}
@@ -368,13 +377,11 @@ func TestDraggableSideNavRightKeepsContentAtTheOuterEdge(t *testing.T) {
 			ui.Box().Style(style.Grow(1))
 			DraggableSideNav(&s.width, &s.expanded, s.p, func(SideNavState) {
 				ui.Box().Style(style.Height(20), style.AlignSelf(style.Stretch)).Label("body")
-			})
+			}).Label("sidenav")
 		})
 	}, 800, 400)
-	s.expanded = false
-	tt.Frame()
+	toggleSideNav(t, tt, "Collapse side nav")
 	tt.Advance(100 * time.Millisecond)
-	tt.Frame()
 	b, _ := tt.AccessNamed("body")
 	if end := b.Bounds.X + b.Bounds.W; end != 800 {
 		t.Errorf("right nav collapsing: body ends at %v, want held at the window's edge", end)
@@ -402,10 +409,8 @@ func TestDraggableSideNavClipsItsContentWhileAnimating(t *testing.T) {
 				}
 			})
 		}, 800, 400)
-		s.expanded = false
-		tt.Frame()
+		toggleSideNav(t, tt, "Collapse side nav")
 		tt.Advance(100 * time.Millisecond)
-		tt.Frame()
 		nav, _ := tt.AccessNamed("sidenav")
 		x := nav.Bounds.X + nav.Bounds.W + 20
 		if right {
@@ -424,7 +429,12 @@ func collapseTester(s *sideNavState, seen *SideNavState) *ui.Tester {
 	return ui.NewTester(func() {
 		theme.Apply()
 		ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch)).Children(func() {
-			DraggableSideNav(&s.width, &s.expanded, s.p, func(nav SideNavState) { *seen = nav }).Label("sidenav")
+			DraggableSideNav(&s.width, &s.expanded, s.p, func(nav SideNavState) {
+				ui.Effect(func() {
+					*seen = nav
+					seen.Collapse = nav.CollapseReader.Get()
+				})
+			}).Label("sidenav")
 			ui.Box().Style(style.Grow(1))
 		})
 	}, 800, 400)
@@ -437,10 +447,8 @@ func TestDraggableSideNavReportsCollapseWithItsWidth(t *testing.T) {
 	if seen.Collapse != 0 || seen.RailWidth != 63 {
 		t.Errorf("expanded: %+v, want Collapse 0 and a 63 DIP rail", seen)
 	}
-	s.expanded = false
-	tt.Frame()
+	toggleSideNav(t, tt, "Collapse side nav")
 	tt.Advance(100 * time.Millisecond)
-	tt.Frame()
 	nav := navWidth(t, tt)
 	if want := 1 - (nav-64)/(280-64); abs(seen.Collapse-want) > 0.05 {
 		t.Errorf("collapsing at width %v: Collapse %v, want %v", nav, seen.Collapse, want)
@@ -477,14 +485,13 @@ func TestDraggableSideNavRailRowsShrinkWithoutAJump(t *testing.T) {
 		theme.Apply()
 		ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch)).Children(func() {
 			DraggableSideNav(&s.width, &s.expanded, s.p, func(nav SideNavState) {
-				display.List(display.ListProps{Active: "home", Collapse: nav.Collapse, RailWidth: nav.RailWidth,
+				display.List(display.ListProps{Active: "home", CollapseReader: nav.CollapseReader, RailWidth: nav.RailWidth,
 					Items: []display.ListItem{{Key: "home", Label: "Home", Icon: lucide.House()}}})
 			}).Label("sidenav")
 			ui.Box().Style(style.Grow(1))
 		})
 	}, 800, 400)
-	s.expanded = false
-	tt.Frame()
+	toggleSideNav(t, tt, "Collapse side nav")
 	prevRow, prevNav := float32(0), float32(0)
 	for i := range 30 {
 		tt.Advance(16 * time.Millisecond)

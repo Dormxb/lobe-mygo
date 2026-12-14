@@ -54,6 +54,7 @@ func SortableList[T any](items *[]T, key func(T) string, p SortableListProps, ro
 	state := ui.NewSignalFunc(sortState{active: -1}, nil)
 	data := ui.NewSignalFunc(slices.Clone(*items), nil)
 	rows := make(map[string]ui.Element)
+	shifts := make(map[string]*ui.Animated)
 	index := func(k string) int {
 		return slices.IndexFunc(data.Peek(), func(it T) bool { return key(it) == k })
 	}
@@ -67,6 +68,13 @@ func SortableList[T any](items *[]T, key func(T) string, p SortableListProps, ro
 	drop := func(st sortState) {
 		if st.active != st.over {
 			out := slices.Clone(data.Peek())
+			// Reordering commits the layout offsets. Keep any remaining travel
+			// relative to the new slots, without applying the drag shift twice.
+			for i := min(st.active, st.over); i <= max(st.active, st.over); i++ {
+				shift := shifts[key(out[i])]
+				shift.Jump(shift.Peek() - sortShiftOf(&st, i, gap))
+				shift.Set(0)
+			}
 			moved := out[st.active]
 			if st.active < st.over {
 				copy(out[st.active:st.over], out[st.active+1:st.over+1])
@@ -83,15 +91,15 @@ func SortableList[T any](items *[]T, key func(T) string, p SortableListProps, ro
 	list.Children(func() {
 		ui.For(data, key, func(it T) {
 			k := key(it)
-			r := sortRow(tk, p.Variant).Style(ui.Animate(&ui.Transition{Animation: sortShift, Pose: true}),
-				style.Y(func() float32 {
-					st, items := state.Get(), data.Get()
-					i := slices.IndexFunc(items, func(value T) bool { return key(value) == k })
-					if i < 0 {
-						return 0
-					}
-					return sortShiftOf(&st, i, gap)
-				}),
+			shift := ui.AnimateTo(func() float32 {
+				st, items := state.Get(), data.Get()
+				i := slices.IndexFunc(items, func(value T) bool { return key(value) == k })
+				if i < 0 {
+					return 0
+				}
+				return sortShiftOf(&st, i, gap)
+			}, sortShift)
+			r := sortRow(tk, p.Variant).Style(ui.LivePose(ui.AnimatedPose{Y: shift}),
 				ui.LiveOpacity(func() float32 {
 					st, items := state.Get(), data.Get()
 					if st.active >= 0 && st.active < len(items) && key(items[st.active]) == k {
@@ -100,7 +108,11 @@ func SortableList[T any](items *[]T, key func(T) string, p SortableListProps, ro
 					return 1
 				}))
 			rows[k] = r
-			ui.OnCleanup(func() { delete(rows, k) })
+			shifts[k] = shift
+			ui.OnCleanup(func() {
+				delete(rows, k)
+				delete(shifts, k)
+			})
 			r.Children(func() {
 				row(it, func() {
 					handle := sortHandle().Label(l10n.Text("sortReorder")).

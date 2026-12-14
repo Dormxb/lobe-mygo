@@ -82,11 +82,14 @@ func TestLayoutHeaderHeightAndAsideWidth(t *testing.T) {
 
 func TestLayoutScrollsUnderAFixedHeader(t *testing.T) {
 	tt := layoutTester(allSlots, 2000)
-	before := bounds(t, tt, "content")
+	before, ok := tt.Find("content")
+	if !ok {
+		t.Fatal("no content")
+	}
 	tt.Scroll(ui.Point{X: 500, Y: 300}, 0, 400)
 	tt.Frame()
-	after := bounds(t, tt, "content")
-	if after.Y >= before.Y {
+	after, ok := tt.Find("content")
+	if !ok || after.Y >= before.Y {
 		t.Errorf("content at %v after scrolling, was %v", after.Y, before.Y)
 	}
 	if h := bounds(t, tt, "header"); h.Y != 0 {

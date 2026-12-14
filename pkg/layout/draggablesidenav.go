@@ -16,9 +16,11 @@ type SideNavState struct {
 	// Expanded is whether to build the expanded content: true from the moment the nav starts
 	// expanding, and while it collapses until Collapse reaches 1.
 	Expanded bool
-	// Collapse marks the content layout: 0 for expanded and 1 for collapsed. Pass it to List
-	// to put its collapsed rows in the rail.
+	// Collapse is the slot's initial progress, from 0 fully open to 1 fully collapsed.
 	Collapse float32
+	// CollapseReader follows the current collapse progress. Read it in a binding, or pass it to
+	// List to move the rows with the rail.
+	CollapseReader ui.Reader[float32]
 	// RailWidth is the content's width when collapsed.
 	RailWidth float32
 }
@@ -96,8 +98,20 @@ func DraggableSideNav(width *float32, expanded *bool, p DraggableSideNavProps, b
 		}
 		return minW
 	}
+	collapseTarget := func() float32 {
+		if *expanded {
+			return 0
+		}
+		return 1
+	}
 	current := ui.NewAnimated(target(), sideNavResize)
+	collapse := ui.NewAnimated(collapseTarget(), sideNavResize)
 	contentWidth := ui.NewSignal(*width)
+	settle := func() {
+		current.Set(target())
+		collapse.Set(collapseTarget())
+		root.SetChanged()
+	}
 	root.Style(s.Dynamic(func() s.Attr { return s.Width(current.Get()) }))
 	root.Children(func() {
 		frame := ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Overflow(s.Clip), s.Background(bg))
@@ -110,7 +124,7 @@ func DraggableSideNav(width *float32, expanded *bool, p DraggableSideNavProps, b
 			frame.Style(s.BorderColor(tk.BorderSecondary))
 		}
 		frame.Children(func() {
-			shown := func() bool { return open.Get() || (!pressing.Get() && current.Get() > minW+0.5) }
+			shown := func() bool { return open.Get() || (!pressing.Get() && collapse.Get() < 1) }
 			content := ui.Column().Style(s.AlignSelf(s.Stretch), s.Dynamic(func() s.Attr {
 				width := minW
 				if pressing.Get() {
@@ -125,10 +139,7 @@ func DraggableSideNav(width *float32, expanded *bool, p DraggableSideNavProps, b
 			}))
 			content.Children(func() {
 				ui.DynamicOn(shown, func(expanded bool) {
-					nav := SideNavState{Expanded: expanded, RailWidth: minW - border}
-					if !expanded {
-						nav.Collapse = 1
-					}
+					nav := SideNavState{Expanded: expanded, Collapse: collapse.Peek(), CollapseReader: collapse, RailWidth: minW - border}
 					if p.Header != nil {
 						ui.Column().Style(s.NoShrink(true)).Children(func() { p.Header(nav) })
 					}
@@ -148,11 +159,12 @@ func DraggableSideNav(width *float32, expanded *bool, p DraggableSideNavProps, b
 				pressing.Set(held)
 				open.Set(*expanded)
 				if held {
-					current.Jump(clampSideNav(drag.raw, minW, p.MaxWidth))
+					w := clampSideNav(drag.raw, minW, p.MaxWidth)
+					current.Jump(w)
+					collapse.Jump(min(max(1-(w-minW)/max(*width-minW, 1), 0), 1))
 				} else {
 					contentWidth.Set(*width)
-					current.Set(target())
-					root.SetChanged()
+					settle()
 				}
 			})
 		}
@@ -160,8 +172,7 @@ func DraggableSideNav(width *float32, expanded *bool, p DraggableSideNavProps, b
 			sideNavHandle(tk, open, hovered, bg, p, func() {
 				*expanded = !*expanded
 				open.Set(*expanded)
-				current.Set(target())
-				root.SetChanged()
+				settle()
 			})
 		}
 	})

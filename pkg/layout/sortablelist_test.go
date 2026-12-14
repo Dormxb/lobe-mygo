@@ -61,8 +61,7 @@ func TestSortableListRendersRowsWithHandles(t *testing.T) {
 	if a2.Y >= b.Y || a2.X != hs[0].Bounds.X+hs[0].Bounds.W+4 {
 		t.Errorf("Item a %+v after handle %+v: want 4 DIPs after it", a2, hs[0].Bounds)
 	}
-	a.p.Gap = 2
-	tt.Frame()
+	tt = sortTester(&sortApp{items: []string{"a", "b", "c", "d"}, p: SortableListProps{Gap: 2}})
 	hs = handles(tt)
 	if gap := hs[1].Bounds.Y - (hs[0].Bounds.Y + hs[0].Bounds.H); gap != 2 {
 		t.Errorf("Gap 2: rows %v apart", gap)
