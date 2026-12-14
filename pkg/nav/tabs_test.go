@@ -10,7 +10,7 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
-func tabsTester(sel *int, p TabsProps) *ui.Tester {
+func tabsTester(sel *ui.Signal[int], p TabsProps) *ui.Tester {
 	p.Items = []TabItem{{Label: "Chat"}, {Label: "Files"}, {Label: "Settings"}, {Label: "Billing", Disabled: true}}
 	return ui.NewTester(func() {
 		theme.Apply()
@@ -21,28 +21,28 @@ func tabsTester(sel *int, p TabsProps) *ui.Tester {
 }
 
 func TestTabsChooseAndShowPanel(t *testing.T) {
-	sel := 0
-	tt := tabsTester(&sel, TabsProps{})
+	sel := ui.NewSignal(0)
+	tt := tabsTester(sel, TabsProps{})
 	if !tt.HasText("Panel Chat") {
 		t.Fatalf("texts %q", tt.Texts())
 	}
 	tt.Click("Files")
 	tt.Advance(time.Second)
 	tt.Frame()
-	if sel != 1 || !tt.HasText("Panel Files") || tt.HasText("Panel Chat") {
-		t.Errorf("after clicking Files: sel %d texts %q", sel, tt.Texts())
+	if sel.Peek() != 1 || !tt.HasText("Panel Files") || tt.HasText("Panel Chat") {
+		t.Errorf("after clicking Files: sel %d texts %q", sel.Peek(), tt.Texts())
 	}
 	tt.Click("Billing")
 	tt.Frame()
-	if sel != 1 {
-		t.Errorf("a disabled tab was chosen: %d", sel)
+	if sel.Peek() != 1 {
+		t.Errorf("a disabled tab was chosen: %d", sel.Peek())
 	}
 }
 
 func TestTabsIndicatorSlides(t *testing.T) {
 	tk := theme.Light()
-	sel := 0
-	tt := tabsTester(&sel, TabsProps{})
+	sel := ui.NewSignal(0)
+	tt := tabsTester(sel, TabsProps{})
 	tt.Advance(time.Second)
 	tt.Frame()
 	chat, files, settings := tabBox(t, tt, "Chat"), tabBox(t, tt, "Files"), tabBox(t, tt, "Settings")
@@ -66,8 +66,8 @@ func TestTabsIndicatorSlides(t *testing.T) {
 
 func TestTabsSquareUnderline(t *testing.T) {
 	tk := theme.Light()
-	sel := 1
-	tt := tabsTester(&sel, TabsProps{Variant: TabsSquare})
+	sel := ui.NewSignal(1)
+	tt := tabsTester(sel, TabsProps{Variant: TabsSquare})
 	tt.Advance(time.Second)
 	tt.Frame()
 	files := tabBox(t, tt, "Files")
@@ -83,4 +83,14 @@ func tabBox(t *testing.T, tt *ui.Tester, name string) ui.Rect {
 		t.Fatalf("no tab %q", name)
 	}
 	return info.Bounds
+}
+
+func TestTabsFollowExternalSelection(t *testing.T) {
+	selected := ui.NewSignal(0)
+	tt := tabsTester(selected, TabsProps{})
+	selected.Set(2)
+	tt.Advance(time.Second)
+	if !tt.HasText("Panel Settings") || tt.HasText("Panel Chat") {
+		t.Fatalf("external selection left panels %q", tt.Texts())
+	}
 }

@@ -7,13 +7,13 @@ import (
 )
 
 var (
-	fewPage  = 1
-	manyPage = 6
+	fewPage  = ui.NewSignal(1)
+	manyPage = ui.NewSignal(6)
 )
 
 func Basic() {
 	ui.Column().Style(s.Gap(16), s.Align(s.Center)).Children(func() {
-		nav.Pagination(&fewPage, nav.PaginationProps{Total: 50}).Key("few")
-		nav.Pagination(&manyPage, nav.PaginationProps{Total: 500}).Key("many")
+		nav.Pagination(fewPage, nav.PaginationProps{Total: 50}).Key("few")
+		nav.Pagination(manyPage, nav.PaginationProps{Total: 500}).Key("many")
 	})
 }

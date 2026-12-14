@@ -1,12 +1,12 @@
 package field
 
 import (
-	"github.com/lobehub/lobe-mygo/pkg/theme"
 	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/motion"
+	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 type InputVariant int
@@ -31,6 +31,8 @@ type InputProps struct {
 	Suffix *ui.SVG
 	// Invalid draws the error border, and the error ring while focused.
 	Invalid bool
+	// InvalidReader supplies the current invalid state when it changes after mounting.
+	InvalidReader ui.Reader[bool]
 	// OnChange and OnSubmit receive the current text after a user edit or submit.
 	OnChange, OnSubmit func(string)
 }
@@ -46,41 +48,41 @@ type TextAreaProps struct {
 	MaxRows int
 	// Invalid draws the error border, and the error ring while focused.
 	Invalid bool
+	// InvalidReader supplies the current invalid state when it changes after mounting.
+	InvalidReader ui.Reader[bool]
 }
 
 var fieldTransition = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: motion.EaseOut}, Colors: true, Shadow: true})
 
-func Input(value *string, p InputProps) ui.Element {
+func Input(value *ui.Signal[string], p InputProps) ui.Element {
 	tk := theme.TokensOf()
+	colors := theme.TokenReader()
 	root := fieldRow(tk, p.Size).Style(s.Gap(8), s.Width(s.Fill), s.MinWidth(80))
 	focused := ui.NewSignal(false)
 	var input ui.Element
 	root.Children(func() {
-		affix(tk, p.Prefix)
-		draft := ui.NewSignal(*value)
-		input = ui.TextInputBase(draft).Placeholder(p.Placeholder).
+		affix(p.Prefix)
+		input = ui.TextInputBase(value).Placeholder(p.Placeholder).
 			OnChange(func() {
-				*value = draft.Peek()
 				if p.OnChange != nil {
-					p.OnChange(*value)
+					p.OnChange(value.Peek())
 				}
 			}).
 			OnSubmit(func() {
 				if p.OnSubmit != nil {
-					p.OnSubmit(draft.Peek())
+					p.OnSubmit(value.Peek())
 				}
 			}).
-			Style(s.Grow(1), s.PlaceholderColor(tk.TextPlaceholder)).FocusRing(false)
-		affix(tk, p.Suffix)
+			Style(s.Grow(1), s.PlaceholderColor(func() s.Color { return colors().TextPlaceholder })).FocusRing(false)
+		affix(p.Suffix)
 	})
-	// Keep the original component API while the engine edits a retained signal.
 	input.OnFocus(focused.Set)
-	styleField(root, tk, p.Variant, p.Invalid, focused.Get)
+	styleField(root, p.Variant, fieldInvalid(p.Invalid, p.InvalidReader), focused.Get)
 	return input
 }
 
-func TextArea(value *string, p TextAreaProps) ui.Element {
-	tk := theme.TokensOf()
+func TextArea(value *ui.Signal[string], p TextAreaProps) ui.Element {
+	tk, colors := theme.TokensOf(), theme.TokenReader()
 	minRows, maxRows := p.MinRows, p.MaxRows
 	if minRows <= 0 {
 		minRows = 2
@@ -88,31 +90,40 @@ func TextArea(value *string, p TextAreaProps) ui.Element {
 	if maxRows <= 0 {
 		maxRows = 8
 	}
-	draft := ui.NewSignal(*value)
 	focused := ui.NewSignal(false)
 	root := ui.Column().Style(s.Padding(8, 12), s.Radius(tk.BorderRadius), s.FontSize(14), s.Width(s.Fill),
-		s.TextColor(tk.Text), s.Cursor(s.CursorText), fieldTransition)
+		s.TextColor(func() s.Color { return colors().Text }), s.Cursor(s.CursorText), fieldTransition)
 	var area ui.Element
 	root.Children(func() {
-		area = ui.TextAreaBase(draft).Lines(minRows, maxRows).
-			Placeholder(p.Placeholder).OnChange(func() { *value = draft.Peek() }).
-			Style(s.PlaceholderColor(tk.TextPlaceholder), s.Width(s.Fill), s.MinHeight(float32(minRows)*18)).FocusRing(false).OnFocus(focused.Set)
+		area = ui.TextAreaBase(value).Lines(minRows, maxRows).
+			Placeholder(p.Placeholder).
+			Style(s.PlaceholderColor(func() s.Color { return colors().TextPlaceholder }), s.Width(s.Fill), s.MinHeight(float32(minRows)*18)).FocusRing(false).OnFocus(focused.Set)
 	})
-	styleField(root, tk, p.Variant, p.Invalid, focused.Get)
+	styleField(root, p.Variant, fieldInvalid(p.Invalid, p.InvalidReader), focused.Get)
 	return area
 }
 
-func affix(tk *theme.Tokens, svg *ui.SVG) {
+func affix(svg *ui.SVG) {
 	if svg != nil {
-		ui.Icon(svg).Style(s.TextColor(tk.TextTertiary))
+		colors := theme.TokenReader()
+		ui.Icon(svg).Style(s.TextColor(func() s.Color { return colors().TextTertiary }))
 	}
 }
 
-func styleField(root ui.Element, tk *theme.Tokens, v InputVariant, invalid bool, focused func() bool) {
+func fieldInvalid(invalid bool, reader ui.Reader[bool]) func() bool {
+	if reader != nil {
+		return reader.Get
+	}
+	return func() bool { return invalid }
+}
+
+func styleField(root ui.Element, v InputVariant, invalid, focused func() bool) {
+	colors := theme.TokenReader()
 	hovered := ui.NewSignal(false)
 	root.OnHover(hovered.Set)
 	root.Style(
 		s.Background(func() s.Color {
+			tk := colors()
 			switch v {
 			case InputFilled:
 				if hovered.Get() && !focused() {
@@ -127,8 +138,9 @@ func styleField(root ui.Element, tk *theme.Tokens, v InputVariant, invalid bool,
 		}),
 		s.BorderWidth(1),
 		s.BorderColor(func() s.Color {
+			tk := colors()
 			hover := hovered.Get() && !focused()
-			if invalid && !hover {
+			if invalid != nil && invalid() {
 				return tk.Error
 			}
 			if v == InputOutlined {
@@ -145,10 +157,10 @@ func styleField(root ui.Element, tk *theme.Tokens, v InputVariant, invalid bool,
 		}),
 		s.Shadow(func() []s.BoxShadow {
 			switch {
-			case focused() && invalid:
-				return []s.BoxShadow{{Spread: 2, Color: tk.ErrorBg}}
+			case focused() && invalid != nil && invalid():
+				return []s.BoxShadow{{Spread: 2, Color: colors().ErrorBg}}
 			case focused() && v == InputOutlined:
-				return []s.BoxShadow{{Spread: 2, Color: tk.PrimaryBg}}
+				return []s.BoxShadow{{Spread: 2, Color: colors().PrimaryBg}}
 			default:
 				return nil
 			}
@@ -161,6 +173,7 @@ func fieldRow(tk *theme.Tokens, size theme.Size) ui.Element {
 }
 
 func styleFieldRow(e ui.Element, tk *theme.Tokens, size theme.Size) ui.Element {
+	colors := theme.TokenReader()
 	minHeight, fontSize, radius, padding := float32(32), float32(14), tk.BorderRadius, float32(12)
 	switch size {
 	case theme.Small:
@@ -169,5 +182,5 @@ func styleFieldRow(e ui.Element, tk *theme.Tokens, size theme.Size) ui.Element {
 		minHeight, fontSize, radius = 40, 16, tk.BorderRadiusLG
 	}
 	return e.Style(s.MinHeight(minHeight), s.Padding(0, padding), s.Radius(radius), s.Align(s.Center),
-		s.FontSize(fontSize), s.TextColor(tk.Text), s.Cursor(s.CursorText), fieldTransition)
+		s.FontSize(fontSize), s.TextColor(func() s.Color { return colors().Text }), s.Cursor(s.CursorText), fieldTransition)
 }

@@ -8,9 +8,9 @@ import (
 
 func Basic() {
 	root := ui.Column()
-	mode := "auto"
+	mode := ui.NewSignal("auto")
 	root.Children(func() {
-		choice.ImageSelect(&mode, choice.ImageSelectProps[string]{Options: []choice.ImageSelectItem[string]{
+		choice.ImageSelect(mode, choice.ImageSelectProps[string]{Options: []choice.ImageSelectItem[string]{
 			{Value: "light", Label: "Light", Icon: lucide.Sun, Image: lightPreview()},
 			{Value: "dark", Label: "Dark", Icon: lucide.Moon, Image: darkPreview()},
 			{Value: "auto", Label: "System", Icon: lucide.Monitor, Image: autoPreview()},

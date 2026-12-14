@@ -40,9 +40,9 @@ type AlertProps struct {
 	Description string
 	// NoIcon hides the type's icon.
 	NoIcon bool
-	// Closed, if set, shows a close button, which sets *Closed to true; the alert shows nothing
+	// Closed, if set, shows a close button, which sets Closed to true; the alert shows nothing
 	// while it is true.
-	Closed *bool
+	Closed *ui.Signal[bool]
 	// Selectable lets people select and copy the title and description, for a message they may
 	// pass on, such as an error's details.
 	Selectable bool
@@ -54,9 +54,6 @@ var closeTransition = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration
 
 // Alert shows a message with the icon and color of its type.
 func Alert(title string, p AlertProps) ui.Element {
-	if p.Closed != nil && *p.Closed {
-		return ui.Element{}
-	}
 	tk := theme.TokensOf()
 	accent, icon, share, ring := alertTone(tk, p.Type)
 	detailed := p.Description != ""
@@ -82,6 +79,9 @@ func Alert(title string, p AlertProps) ui.Element {
 		surface.Glass{Tint: tint}.Apply(root)
 	}
 
+	if p.Closed != nil {
+		root.Hidden(p.Closed.Get)
+	}
 	root.Children(func() {
 		if !p.NoIcon {
 			glyph := float32(16)
@@ -105,12 +105,7 @@ func Alert(title string, p AlertProps) ui.Element {
 			}
 		})
 		if p.Closed != nil {
-			closed := ui.NewSignal(false)
-			root.Hidden(closed.Get)
-			closeButton(tk).OnClick(func() {
-				*p.Closed = true
-				closed.Set(true)
-			})
+			closeButton(tk).OnClick(func() { p.Closed.Set(true) })
 		}
 	})
 	return root

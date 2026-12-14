@@ -10,7 +10,7 @@ import (
 )
 
 var (
-	mentions, digest = true, false
+	mentions, digest = ui.NewSignal(true), ui.NewSignal(false)
 )
 
 func Basic() {
@@ -33,8 +33,8 @@ func Basic() {
 		ui.Column().Style(s.Gap(16)).Children(func() {
 			for _, row := range []struct {
 				label string
-				on    *bool
-			}{{"Mentions and replies", &mentions}, {"Daily digest", &digest}} {
+				on    *ui.Signal[bool]
+			}{{"Mentions and replies", mentions}, {"Daily digest", digest}} {
 				ui.Row().Key(row.label).Children(func() {
 					ui.Text(row.label).Style(s.Grow(1), s.TextColor(tk.TextSecondary))
 					choice.Switch(row.on, choice.SwitchProps{}).Label(row.label)

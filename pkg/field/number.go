@@ -27,12 +27,16 @@ type InputNumberProps struct {
 	Variant InputVariant
 	// Size sets the height (24, 32 or 40), padding and font size, as Input's.
 	Size theme.Size
+	// Invalid draws the error border, and the error ring while focused.
+	Invalid bool
+	// InvalidReader supplies the current invalid state when it changes after mounting.
+	InvalidReader ui.Reader[bool]
 }
 
-// InputNumber edits *value as a number: typed text takes effect on Enter or when the field loses
+// InputNumber edits the bound value as a number: typed text takes effect on Enter or when the field loses
 // the focus, clamped to the bounds, and the arrows at the end, Up and Down step it. It returns the
 // text input.
-func InputNumber(value *float64, p InputNumberProps) ui.Element {
+func InputNumber(value *ui.Signal[float64], p InputNumberProps) ui.Element {
 	tk := theme.TokensOf()
 	step := p.Step
 	if step <= 0 {
@@ -54,21 +58,22 @@ func InputNumber(value *float64, p InputNumberProps) ui.Element {
 		}
 		return v
 	}
-	set := func(v float64) { *value = clamp(v) }
+	set := func(v float64) { value.Set(clamp(v)) }
 
 	root := fieldRow(tk, p.Size).Style(s.Gap(8))
-	draft := ui.NewSignal(format(*value))
+	draft := ui.NewSignal(format(value.Peek()))
+	ui.Watch(value.Get, func(next, _ float64) { draft.Set(format(next)) })
 	focused := ui.NewSignal(false)
 	commit := func() {
 		if f, err := strconv.ParseFloat(strings.TrimSpace(draft.Peek()), 64); err == nil {
 			set(f)
 		}
-		draft.Set(format(*value))
+		draft.Set(format(value.Peek()))
 	}
 	increment := func(delta float64) {
 		commit()
-		set(*value + delta)
-		draft.Set(format(*value))
+		set(value.Peek() + delta)
+		draft.Set(format(value.Peek()))
 	}
 	var input ui.Element
 	root.Children(func() {
@@ -97,7 +102,7 @@ func InputNumber(value *float64, p InputNumberProps) ui.Element {
 			})
 		}
 	})
-	styleField(root, tk, p.Variant, false, focused.Get)
+	styleField(root, p.Variant, fieldInvalid(p.Invalid, p.InvalidReader), focused.Get)
 	return input
 }
 
@@ -116,24 +121,22 @@ func numberControl(tk *theme.Tokens, size theme.Size, glyph *ui.SVG, label strin
 
 // InputPassword is an Input that hides what it holds, with an eye button at the end that shows
 // it. It returns the text input.
-func InputPassword(value *string, p InputProps) ui.Element {
+func InputPassword(value *ui.Signal[string], p InputProps) ui.Element {
 	tk := theme.TokensOf()
 	root := fieldRow(tk, p.Size).Style(s.Gap(8))
 	visible, focused := ui.NewSignal(false), ui.NewSignal(false)
-	draft := ui.NewSignal(*value)
 	var input ui.Element
 	root.Children(func() {
-		affix(tk, p.Prefix)
-		input = ui.TextInputBase(draft).
+		affix(p.Prefix)
+		input = ui.TextInputBase(value).
 			Placeholder(p.Placeholder).Password(func() bool { return !visible.Get() }).
 			OnChange(func() {
-				*value = draft.Peek()
 				if p.OnChange != nil {
-					p.OnChange(*value)
+					p.OnChange(value.Peek())
 				}
 			}).OnSubmit(func() {
 			if p.OnSubmit != nil {
-				p.OnSubmit(draft.Peek())
+				p.OnSubmit(value.Peek())
 			}
 		}).
 			Style(s.Grow(1), s.MinWidth(0), s.PlaceholderColor(tk.TextPlaceholder)).
@@ -155,6 +158,6 @@ func InputPassword(value *string, p InputProps) ui.Element {
 			}).Style(s.FontSize(16))
 		})
 	})
-	styleField(root, tk, p.Variant, p.Invalid, focused.Get)
+	styleField(root, p.Variant, fieldInvalid(p.Invalid, p.InvalidReader), focused.Get)
 	return input
 }

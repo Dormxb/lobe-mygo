@@ -32,10 +32,10 @@ func Autosave() {
 			}}, func() {
 				form.Group(f, form.GroupProps{Title: "Auto-save"}, func() {
 					form.Field(f, form.FieldProps{Name: "name", Label: "Name", Value: func() any { return f.Values.Name }}, func() {
-						field.Input(&f.Values.Name, field.InputProps{}).OnChange(func() { f.FieldChanged("name") }).Style(s.Width(160))
+						field.Input(form.BindValue(f, "name", &f.Values.Name), field.InputProps{}).Style(s.Width(160))
 					})
 					form.Field(f, form.FieldProps{Name: "stream", Label: "Stream replies", Value: func() any { return f.Values.Stream }}, func() {
-						choice.Switch(&f.Values.Stream, choice.SwitchProps{}).OnChange(func() { f.FieldChanged("stream") })
+						choice.Switch(form.BindValue(f, "stream", &f.Values.Stream), choice.SwitchProps{})
 					})
 				})
 			})
@@ -46,7 +46,7 @@ func Autosave() {
 			form.View(f, form.Props[Agent]{OnSubmit: func(Agent) error { return nil }}, func() {
 				form.Group(f, form.GroupProps{Title: "Floating footer"}, func() {
 					form.Field(f, form.FieldProps{Name: "name", Label: "Name", Desc: "Edit to show the footer", Value: func() any { return f.Values.Name }}, func() {
-						field.Input(&f.Values.Name, field.InputProps{}).OnChange(func() { f.FieldChanged("name") }).Style(s.Width(160))
+						field.Input(form.BindValue(f, "name", &f.Values.Name), field.InputProps{}).Style(s.Width(160))
 					})
 				})
 				form.SubmitFooter(f, form.SubmitFooterProps{Float: true, Texts: form.FooterTexts{Submit: "Save"}})

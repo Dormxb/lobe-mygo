@@ -23,7 +23,7 @@ type InputOTPProps struct {
 
 // InputOTP edits a one-time code in a row of cells, one character each, which typing fills from the
 // first and Backspace empties from the last. It returns the text input behind the cells.
-func InputOTP(value *string, p InputOTPProps) ui.Element {
+func InputOTP(value *ui.Signal[string], p InputOTPProps) ui.Element {
 	tk := theme.TokensOf()
 	n := p.Length
 	if n <= 0 {
@@ -41,23 +41,27 @@ func InputOTP(value *string, p InputOTPProps) ui.Element {
 		}
 		return string(clean)
 	}
-	*value = sanitize(*value)
-	draft, focused := ui.NewSignal(*value), ui.NewSignal(false)
+	draft, focused := ui.NewSignal(sanitize(value.Peek())), ui.NewSignal(false)
+	ui.Watch(value.Get, func(code, _ string) {
+		clean := sanitize(code)
+		value.Set(clean)
+		draft.Set(clean)
+	})
 	root := ui.Row().Style(s.Gap(8), s.Align(s.Center), s.AlignSelf(s.Start), s.NoShrink(true))
 	var input ui.Element
 	root.Children(func() {
 		input = ui.TextInputBase(draft).MaxLength(n).OnChange(func() {
-			before := *value
-			*value = sanitize(draft.Peek())
-			draft.Set(*value)
-			if *value != before && len([]rune(*value)) == n && p.OnComplete != nil {
-				p.OnComplete(*value)
+			before, code := value.Peek(), sanitize(draft.Peek())
+			value.Set(code)
+			draft.Set(code)
+			if code != before && len([]rune(code)) == n && p.OnComplete != nil {
+				p.OnComplete(code)
 			}
 		}).Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0), s.Opacity(0)).
 			FocusRing(false).OnFocus(focused.Set)
 		for i := range n {
 			cell := fieldRow(tk, p.Size).Key(i).Style(s.Width(32), s.Padding(0), s.Justify(s.Center)).IgnoreInput(true)
-			styleField(cell, tk, p.Variant, false, func() bool {
+			styleField(cell, p.Variant, nil, func() bool {
 				k := len([]rune(draft.Get()))
 				return focused.Get() && (i == k || i == n-1 && k == n)
 			})

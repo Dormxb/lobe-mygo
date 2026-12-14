@@ -43,8 +43,8 @@ type ToggleGroupProps struct {
 
 var toggleFade = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 120 * time.Millisecond, Ease: motion.EaseOut}, Colors: true})
 
-// ToggleGroup shows toggle buttons whose pressed values *selected holds, in the order of the items.
-func ToggleGroup(selected *[]string, p ToggleGroupProps) ui.Element {
+// ToggleGroup shows toggle buttons using the bound selection, in the order of the items.
+func ToggleGroup(selected *ui.Signal[[]string], p ToggleGroupProps) ui.Element {
 	tk := theme.TokensOf()
 	root := ui.Row().Style(s.Align(s.Center), s.AlignSelf(s.Start), s.NoShrink(true))
 	switch p.Variant {
@@ -56,21 +56,18 @@ func ToggleGroup(selected *[]string, p ToggleGroupProps) ui.Element {
 		root.Style(s.Padding(3)).Style(s.Gap(4)).Style(s.Radius(tk.BorderRadiusLG)).Style(s.BorderWidth(1), s.BorderColor(tk.FillQuaternary)).Style(s.Background(tk.BgLayout))
 	}
 
-	states := make([]*ui.Signal[bool], len(p.Items))
-	for i, it := range p.Items {
-		states[i] = ui.NewSignal(slices.Contains(*selected, it.Value))
-	}
-	change := func(changed int) {
+	change := func(index int, on bool) {
 		next := []string{}
+		current := selected.Peek()
 		for i, it := range p.Items {
-			if i != changed && !p.Multiple && states[changed].Peek() {
-				states[i].Set(false)
-			}
-			if states[i].Peek() {
+			switch {
+			case i == index && on:
+				next = append(next, it.Value)
+			case i != index && (p.Multiple || !on) && slices.Contains(current, it.Value):
 				next = append(next, it.Value)
 			}
 		}
-		*selected = next
+		selected.Set(next)
 		root.SetChanged()
 	}
 
@@ -79,7 +76,9 @@ func ToggleGroup(selected *[]string, p ToggleGroupProps) ui.Element {
 			if p.Variant == ToggleOutlined && i > 0 {
 				ui.Box().Key("div"+it.Value).Style(s.Width(1), s.AlignSelf(s.Stretch), s.Background(tk.BorderSecondary))
 			}
-			toggleItem(tk, states[i], it, p, func() { change(i) })
+			on := ui.NewSignal(slices.Contains(selected.Peek(), it.Value))
+			ui.Watch(func() bool { return slices.Contains(selected.Get(), it.Value) }, func(value, _ bool) { on.Set(value) })
+			toggleItem(tk, on, it, p, func() { change(i, on.Peek()) })
 		}
 	})
 	return root

@@ -7,8 +7,7 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/lucide"
 )
 
-var model string
-
+var model = ui.NewSignal("")
 var models = []field.SelectOption{
 	{Value: "opus", Label: "Claude Opus", Icon: lucide.Sparkles()},
 	{Value: "sonnet", Label: "Claude Sonnet", Icon: lucide.Sparkles()},
@@ -18,6 +17,6 @@ var models = []field.SelectOption{
 
 func Basic() {
 	ui.Column().Style(s.Height(260)).Children(func() {
-		field.Select(&model, field.SelectProps{Options: models, Placeholder: "Select a model"}).Style(s.Width(260))
+		field.Select(model, field.SelectProps{Options: models, Placeholder: "Select a model"}).Style(s.Width(260))
 	})
 }

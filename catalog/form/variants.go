@@ -21,15 +21,15 @@ func prefs(f *form.Form[Prefs], v form.Variant) {
 	form.View(f, form.Props[Prefs]{Variant: v}, func() {
 		form.Group(f, form.GroupProps{Title: "Notifications", Icon: lucide.Bell()}, func() {
 			form.Field(f, form.FieldProps{Name: "sounds", Label: "Sounds", Desc: "Play a sound for new messages", Value: func() any { return f.Values.Sounds }}, func() {
-				choice.Switch(&f.Values.Sounds, choice.SwitchProps{}).OnChange(func() { f.FieldChanged("sounds") })
+				choice.Switch(form.BindValue(f, "sounds", &f.Values.Sounds), choice.SwitchProps{})
 			})
 			form.Field(f, form.FieldProps{Name: "badges", Label: "Badges", Value: func() any { return f.Values.Badges }}, func() {
-				choice.Switch(&f.Values.Badges, choice.SwitchProps{}).OnChange(func() { f.FieldChanged("badges") })
+				choice.Switch(form.BindValue(f, "badges", &f.Values.Badges), choice.SwitchProps{})
 			})
 		})
 		form.Group(f, form.GroupProps{Title: "Email", Icon: lucide.Mail(), DefaultCollapsed: true}, func() {
 			form.Field(f, form.FieldProps{Name: "digest", Label: "Weekly digest", Value: func() any { return f.Values.Digest }}, func() {
-				choice.Switch(&f.Values.Digest, choice.SwitchProps{}).OnChange(func() { f.FieldChanged("digest") })
+				choice.Switch(form.BindValue(f, "digest", &f.Values.Digest), choice.SwitchProps{})
 			})
 		})
 	})

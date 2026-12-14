@@ -22,16 +22,13 @@ func Basic() {
 	tk := theme.TokensOf()
 	root := ui.Column().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0))
 	active, fullscreen := ui.NewSignal("chat"), ui.NewSignal(false)
-	open := false
+	open := ui.NewSignal(false)
 	root.Children(func() {
 		ui.Row().Style(s.Height(64), s.Padding(0, 16, 0, 16), s.Align(s.Center), s.Gap(8), s.NoShrink(true), s.BorderColor(tk.BorderSecondary), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			ui.Text("LobeHub").Style(s.FontSize(16), s.FontWeight(700), s.Grow(1))
 			ui.Dynamic(func() {
-				nav.Burger(&open, nav.BurgerProps{Items: items, Active: active.Get(), Fullscreen: fullscreen.Get(),
-					OnSelect: func(key string) {
-						open = false
-						active.Set(key)
-					},
+				nav.Burger(open, nav.BurgerProps{Items: items, Active: active.Get(), Fullscreen: fullscreen.Get(),
+					OnSelect: active.Set,
 					Footer: func() {
 						action.Button("Sign in", action.ButtonProps{Variant: action.Primary}).Style(s.Grow(1))
 					}})

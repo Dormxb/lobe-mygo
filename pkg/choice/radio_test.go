@@ -12,12 +12,12 @@ import (
 
 func TestRadioGroupSelectsOneValue(t *testing.T) {
 	tk := theme.Light()
-	size := "m"
+	size := ui.NewSignal("m")
 	tt := ui.NewTester(testkit.Centered(func() {
 		RadioGroup(RadioGroupProps{}, func() {
-			Radio(&size, "s", "Small", RadioProps{})
-			Radio(&size, "m", "Medium", RadioProps{})
-			Radio(&size, "l", "Large", RadioProps{})
+			Radio(size, "s", "Small", RadioProps{})
+			Radio(size, "m", "Medium", RadioProps{})
+			Radio(size, "l", "Large", RadioProps{})
 		})
 	}), 400, 100)
 	if err := tt.Click("Large"); err != nil {
@@ -25,8 +25,8 @@ func TestRadioGroupSelectsOneValue(t *testing.T) {
 	}
 	tt.Advance(time.Second)
 	tt.Frame()
-	if size != "l" {
-		t.Fatalf("size %q after clicking Large", size)
+	if size.Peek() != "l" {
+		t.Fatalf("size %q after clicking Large", size.Peek())
 	}
 	l, _ := tt.Find("Large")
 	m, _ := tt.Find("Medium")
@@ -40,15 +40,23 @@ func TestRadioGroupSelectsOneValue(t *testing.T) {
 	if center, _ := dot(m); !testkit.Near(center, tk.BgContainer) {
 		t.Errorf("unchecked radio center %+v, want BgContainer", center)
 	}
+	size.Set("m")
+	tt.Advance(time.Second)
+	if center, ring := dot(m); !testkit.Near(center, tk.BgLayout) || !testkit.Near(ring, tk.Primary) {
+		t.Errorf("externally selected radio: center %+v ring %+v, want a BgLayout dot on Primary", center, ring)
+	}
+	if center, _ := dot(l); !testkit.Near(center, tk.BgContainer) {
+		t.Errorf("externally cleared radio center %+v, want BgContainer", center)
+	}
 }
 
 func TestRadioDotScalesInAndOut(t *testing.T) {
 	tk := theme.Light()
-	size := "m"
+	size := ui.NewSignal("m")
 	tt := ui.NewTester(testkit.Centered(func() {
 		RadioGroup(RadioGroupProps{}, func() {
-			Radio(&size, "m", "Medium", RadioProps{})
-			Radio(&size, "l", "Large", RadioProps{})
+			Radio(size, "m", "Medium", RadioProps{})
+			Radio(size, "l", "Large", RadioProps{})
 		})
 	}), 400, 100)
 	center := func(label string) (float32, float32) {

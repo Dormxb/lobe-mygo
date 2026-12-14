@@ -10,10 +10,10 @@ import (
 )
 
 func TestDatePickerSpeaksChinese(t *testing.T) {
-	var v time.Time
+	v := ui.NewSignal(time.Time{})
 	tt := ui.NewTester(func() {
 		theme.Apply()
-		ui.Column().Style(style.Padding(20)).Children(func() { DatePicker(&v, DatePickerProps{}) })
+		ui.Column().Style(style.Padding(20)).Children(func() { DatePicker(v, DatePickerProps{}) })
 	}, 400, 200)
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
@@ -23,8 +23,8 @@ func TestDatePickerSpeaksChinese(t *testing.T) {
 }
 
 func TestCalendarSpeaksChinese(t *testing.T) {
-	v := day(2026, time.November, 8)
-	tt := calendarTester(&v, CalendarProps{})
+	v := ui.NewSignal(day(2026, time.November, 8))
+	tt := calendarTester(v, CalendarProps{})
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
 	for _, s := range []string{"2026年", "11月", "日", "六", "今天"} {

@@ -34,11 +34,13 @@ func titleBar(bar ui.TitleBar) {
 	}
 	ui.Row().Style(s.Height(height), s.NoShrink(true), s.Align(s.Center), s.Padding(0, bar.Right+titleBarPadding, 0, titleBarPadding)).DragWindow().Children(func() {
 		nav := ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8), s.Padding(0, 8, 0, inset))
-		if state.sidebarOpen {
-			nav.Style(s.Width(max(state.sidebarWidth-titleBarPadding, navGroupMinimum+inset)))
-		} else {
-			nav.Style(s.Width(navGroupMinimum + inset))
-		}
+		nav.Style(s.Width(func() s.Length {
+			width := navGroupMinimum + inset
+			if state.sidebarOpen.Get() {
+				width = max(state.sidebarWidth.Get()-titleBarPadding, width)
+			}
+			return s.Px(width)
+		}))
 		nav.Children(func() { titleBarNav() })
 		tabStrip(tk)
 		ui.Row().Style(s.NoShrink(true), s.Gap(8), s.Align(s.Center)).Children(func() {
@@ -49,13 +51,12 @@ func titleBar(bar ui.TitleBar) {
 }
 
 func titleBarNav() {
-	icon := lucide.PanelLeftClose()
-	if !state.sidebarOpen {
-		icon = lucide.PanelLeftOpen()
-	}
-	action.ActionIcon(icon, small(tr().TitleBarToggleSidebar())).OnClick(func() {
-		state.sidebarOpen = !state.sidebarOpen
-		state.update()
+	ui.DynamicOn(state.sidebarOpen.Get, func(open bool) {
+		icon := lucide.PanelLeftClose()
+		if !open {
+			icon = lucide.PanelLeftOpen()
+		}
+		action.ActionIcon(icon, small(tr().TitleBarToggleSidebar())).OnClick(func() { state.sidebarOpen.Set(!open) })
 	})
 	ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {
 		action.ActionIcon(lucide.ArrowLeft(), small(tr().TitleBarBack())).Disabled(!state.canBack()).OnClick(func() {
@@ -69,7 +70,7 @@ func titleBarNav() {
 }
 
 func historyMenu() {
-	open := &state.historyOpen
+	open := state.historyOpen
 	t := state.tab()
 	items := make([]overlay.MenuItem, 0, len(t.history))
 	for i := len(t.history) - 1; i >= 0; i-- {
@@ -81,7 +82,7 @@ func historyMenu() {
 			state.goTo(i)
 		}
 	}}, func(b ui.Element) {
-		action.StyleActionIcon(b, lucide.Clock(), action.ActionIconProps{Size: theme.Small, Title: tr().TitleBarHistory(), Active: *open})
+		action.StyleActionIcon(b, lucide.Clock(), action.ActionIconProps{Size: theme.Small, Title: tr().TitleBarHistory(), Active: open.Peek()})
 	})
 }
 

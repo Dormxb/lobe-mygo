@@ -22,8 +22,8 @@ var agents = []struct{ avatar, name, subtitle string }{
 }
 
 type state struct {
-	width    float32
-	expanded bool
+	width    *ui.Signal[float32]
+	expanded *ui.Signal[bool]
 	active   *ui.Signal[string]
 }
 
@@ -45,12 +45,12 @@ func header(st *state, nav layout.SideNavState) {
 			{Key: "integrations", Label: "Integrations", Icon: lucide.SquareDashedBottom()},
 			{Key: "community", Label: "Community", Icon: lucide.Users()},
 		}
-		ui.Dynamic(func() { display.List(rail(items, st, nav)) })
+		display.List(rail(items, st, nav))
 	})
 }
 
 func rail(items []display.ListItem, st *state, nav layout.SideNavState) display.ListProps {
-	return display.ListProps{Items: items, Active: st.active.Get(), CollapseReader: nav.CollapseReader, RailWidth: nav.RailWidth, OnSelect: st.active.Set}
+	return display.ListProps{Items: items, ActiveReader: st.active, CollapseReader: nav.CollapseReader, RailWidth: nav.RailWidth, OnSelect: st.active.Set}
 }
 
 func body(st *state, nav layout.SideNavState) {
@@ -63,40 +63,33 @@ func body(st *state, nav layout.SideNavState) {
 		items = append(items, display.ListItem{Key: a.name, Label: a.name, Description: a.subtitle,
 			Avatar: func() { display.Avatar(a.avatar, display.AvatarProps{Size: 36}) }})
 	}
-	ui.Dynamic(func() { display.List(rail(items, st, nav)) })
+	display.List(rail(items, st, nav))
 }
 
 func Basic() {
 	tk := theme.TokensOf()
 	root := ui.Row().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0), s.Align(s.Stretch))
-	st := &state{width: 300, expanded: true, active: ui.NewSignal("home")}
-	expanded, remount := ui.NewSignal(st.expanded), ui.NewSignal(false)
+	st := &state{width: ui.NewSignal(float32(300)), expanded: ui.NewSignal(true), active: ui.NewSignal("home")}
 	root.Children(func() {
-		ui.DynamicOn(remount.Get, func(bool) {
-			layout.DraggableSideNav(&st.width, &st.expanded, layout.DraggableSideNavProps{
-				MaxWidth: 320,
-				MinWidth: 54,
-				Header:   func(nav layout.SideNavState) { header(st, nav) },
-				Footer:   func(layout.SideNavState) { ui.Row().Style(s.Padding(8)) },
-			}, func(nav layout.SideNavState) { body(st, nav) }).OnChange(func() {
-				expanded.Set(st.expanded)
-			})
-		})
+		layout.DraggableSideNav(st.width, st.expanded, layout.DraggableSideNavProps{
+			MaxWidth: 320,
+			MinWidth: 54,
+			Header:   func(nav layout.SideNavState) { header(st, nav) },
+			Footer:   func(layout.SideNavState) { ui.Row().Style(s.Padding(8)) },
+		}, func(nav layout.SideNavState) { body(st, nav) })
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Padding(24), s.Gap(16), s.Align(s.Start)).Children(func() {
 			ui.Column().Style(s.Gap(8)).Children(func() {
 				ui.Text("DraggableSideNav Demo").Style(s.FontSize(20), s.FontWeight(700))
 				ui.Text("A workspace-style side panel with draggable resize").Style(s.TextColor(tk.TextSecondary))
 			})
 			ui.Textf("Active: %s", st.active).Style(s.FontWeight(500))
-			ui.DynamicOn(expanded.Get, func(open bool) {
+			ui.DynamicOn(st.expanded.Get, func(open bool) {
 				label := "Collapse sidebar"
 				if !open {
 					label = "Expand sidebar"
 				}
 				action.Button(label, action.ButtonProps{Variant: action.Primary}).OnClick(func() {
-					st.expanded = !open
-					expanded.Set(st.expanded)
-					remount.Set(!remount.Peek())
+					st.expanded.Set(!open)
 				})
 			})
 			ui.Text("Hover the edge to reveal the toggle, drag it to resize, or drag it under a third of the way to collapse.").

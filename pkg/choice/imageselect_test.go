@@ -29,7 +29,7 @@ var (
 	darkPic  = s.RGB(40, 60, 90)
 )
 
-func imageSelectTester(v *string, p ImageSelectProps[string]) *ui.Tester {
+func imageSelectTester(v *ui.Signal[string], p ImageSelectProps[string]) *ui.Tester {
 	if p.Options == nil {
 		p.Options = []ImageSelectItem[string]{
 			{Value: "light", Label: "Light", Image: solidBitmap(lightPic)},
@@ -43,8 +43,8 @@ func imageSelectTester(v *string, p ImageSelectProps[string]) *ui.Tester {
 }
 
 func TestImageSelectChoosesOnClick(t *testing.T) {
-	v := "light"
-	tt := imageSelectTester(&v, ImageSelectProps[string]{})
+	v := ui.NewSignal("light")
+	tt := imageSelectTester(v, ImageSelectProps[string]{})
 	info, ok := tt.AccessByRole(ui.RoleRadio, "Dark")
 	if !ok {
 		t.Fatal("no Dark option")
@@ -52,8 +52,8 @@ func TestImageSelectChoosesOnClick(t *testing.T) {
 	tt.ClickAt(ui.Point{X: info.Bounds.X + 20, Y: info.Bounds.Y + 20})
 	tt.Advance(time.Second)
 	tt.Frame()
-	if v != "dark" {
-		t.Fatalf("value %q after clicking Dark", v)
+	if v.Peek() != "dark" {
+		t.Fatalf("value %q after clicking Dark", v.Peek())
 	}
 	if info, _ := tt.AccessByRole(ui.RoleRadio, "Dark"); !info.Checked {
 		t.Error("Dark not checked")
@@ -61,14 +61,14 @@ func TestImageSelectChoosesOnClick(t *testing.T) {
 	tt.Key(0, ui.KeyLeft)
 	tt.Advance(time.Second)
 	tt.Frame()
-	if v != "light" {
-		t.Errorf("value %q after Left, want light", v)
+	if v.Peek() != "light" {
+		t.Errorf("value %q after Left, want light", v.Peek())
 	}
 }
 
 func TestImageSelectFrameSizeAndPicture(t *testing.T) {
-	v := ""
-	tt := imageSelectTester(&v, ImageSelectProps[string]{})
+	v := ui.NewSignal("")
+	tt := imageSelectTester(v, ImageSelectProps[string]{})
 	info, _ := tt.AccessByRole(ui.RoleRadio, "Light")
 	b := info.Bounds
 	if b.W != 144 {
@@ -87,7 +87,7 @@ func TestImageSelectFrameSizeAndPicture(t *testing.T) {
 		t.Errorf("texts %q", tt.Texts())
 	}
 
-	tt = imageSelectTester(&v, ImageSelectProps[string]{Width: 100, Height: 60})
+	tt = imageSelectTester(v, ImageSelectProps[string]{Width: 100, Height: 60})
 	info, _ = tt.AccessByRole(ui.RoleRadio, "Light")
 	if info.Bounds.W != 100 {
 		t.Errorf("option width %v, want 100", info.Bounds.W)
@@ -98,8 +98,8 @@ func TestImageSelectFrameSizeAndPicture(t *testing.T) {
 }
 
 func TestImageSelectRingsTheChosen(t *testing.T) {
-	v := "dark"
-	tt := imageSelectTester(&v, ImageSelectProps[string]{})
+	v := ui.NewSignal("dark")
+	tt := imageSelectTester(v, ImageSelectProps[string]{})
 	tk := theme.Light()
 	page := tk.BgLayout
 	chosen, _ := tt.AccessByRole(ui.RoleRadio, "Dark")
@@ -114,8 +114,8 @@ func TestImageSelectRingsTheChosen(t *testing.T) {
 }
 
 func TestImageSelectLabelColors(t *testing.T) {
-	v := "dark"
-	tt := imageSelectTester(&v, ImageSelectProps[string]{})
+	v := ui.NewSignal("dark")
+	tt := imageSelectTester(v, ImageSelectProps[string]{})
 	tk := theme.Light()
 	label := func(name string) s.Color {
 		info, _ := tt.AccessByRole(ui.RoleRadio, name)
@@ -131,8 +131,8 @@ func TestImageSelectLabelColors(t *testing.T) {
 }
 
 func TestImageSelectWidePictureCoversItsFrame(t *testing.T) {
-	v := ""
-	tt := imageSelectTester(&v, ImageSelectProps[string]{Options: []ImageSelectItem[string]{
+	v := ui.NewSignal("")
+	tt := imageSelectTester(v, ImageSelectProps[string]{Options: []ImageSelectItem[string]{
 		{Value: "wide", Label: "Wide", Image: solidSized(lightPic, 60, 8)},
 	}})
 	info, _ := tt.AccessByRole(ui.RoleRadio, "Wide")
@@ -145,8 +145,8 @@ func TestImageSelectWidePictureCoversItsFrame(t *testing.T) {
 }
 
 func TestImageSelectHoverRingsInText(t *testing.T) {
-	v := ""
-	tt := imageSelectTester(&v, ImageSelectProps[string]{})
+	v := ui.NewSignal("")
+	tt := imageSelectTester(v, ImageSelectProps[string]{})
 	info, _ := tt.AccessByRole(ui.RoleRadio, "Light")
 	b := info.Bounds
 	tt.MoveTo(ui.Point{X: b.X + 72, Y: b.Y + 43})

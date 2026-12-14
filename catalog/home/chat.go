@@ -98,7 +98,7 @@ func composer(tk *theme.Tokens, st *showcase) {
 		box := ui.Column().Style(s.Width(720), s.MaxWidth(s.Percent(100)), s.Padding(8), s.Gap(4), s.Radius(tk.BorderRadiusLG), s.BorderWidth(1), s.BorderColor(tk.BorderSecondary), s.Background(tk.BgContainer))
 		tk.Elevate(box, theme.BoxShadowTertiary)
 		box.Children(func() {
-			field.TextArea(&st.draft, field.TextAreaProps{Variant: field.InputBorderless, MinRows: 2, MaxRows: 6,
+			field.TextArea(st.draft, field.TextAreaProps{Variant: field.InputBorderless, MinRows: 2, MaxRows: 6,
 				Placeholder: "Message " + st.convs[st.active].name + "…"}).Label("Message")
 			ui.Row().Style(s.Gap(4), s.Align(s.Center)).Children(func() {
 				action.ActionIcon(lucide.Paperclip(), action.ActionIconProps{Title: "Attach", Size: theme.Small})
@@ -106,7 +106,7 @@ func composer(tk *theme.Tokens, st *showcase) {
 				ui.Spacer()
 				send := action.Button("Send", action.ButtonProps{Variant: action.Primary, Size: theme.Small})
 				send.OnClick(func() {
-					if strings.TrimSpace(st.draft) != "" {
+					if strings.TrimSpace(st.draft.Peek()) != "" {
 						sendDraft(st)
 					}
 				})
@@ -117,10 +117,10 @@ func composer(tk *theme.Tokens, st *showcase) {
 
 func sendDraft(st *showcase) {
 	cv := &st.convs[st.active]
-	cv.messages = append(cv.messages, message{user: true, text: strings.TrimSpace(st.draft)},
+	cv.messages = append(cv.messages, message{user: true, text: strings.TrimSpace(st.draft.Peek())},
 		message{text: replies[st.sent%len(replies)]})
 	st.sent++
-	st.draft = ""
+	st.draft.Set("")
 	st.streaming = len(cv.messages) - 1
 	st.revision.Set(st.revision.Peek() + 1)
 }

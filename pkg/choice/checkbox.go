@@ -31,23 +31,33 @@ var (
 	checkboxTransition = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.CubicBezier(0.215, 0.61, 0.355, 1)}, Colors: true})
 )
 
-func Checkbox(checked *bool, label string, p CheckboxProps) ui.Element {
+func Checkbox(checked *ui.Signal[bool], label string, p CheckboxProps) ui.Element {
 	tk := theme.TokensOf()
 	size := p.Size
 	if size <= 0 {
 		size = 16
 	}
 
-	state := ui.CheckOff
-	switch {
-	case p.Indeterminate:
+	checkState := func(on bool) ui.CheckState {
+		if on {
+			return ui.CheckOn
+		}
+		return ui.CheckOff
+	}
+	previous := checked.Peek()
+	state := checkState(previous)
+	if p.Indeterminate {
 		state = ui.CheckMixed
-	case *checked:
-		state = ui.CheckOn
 	}
 	checkedState := ui.NewSignal(state)
+	ui.Watch(checked.Get, func(on, _ bool) {
+		if on != previous {
+			previous = on
+			checkedState.Set(checkState(on))
+		}
+	})
 	row := ui.CheckboxStateBase(checkedState).Style(s.Gap(8), s.Cursor(s.CursorPointer)).
-		OnChange(func() { *checked = checkedState.Peek() == ui.CheckOn })
+		OnChange(func() { checked.Set(checkedState.Peek() == ui.CheckOn) })
 	hovered := ui.NewSignal(false)
 	row.OnHover(hovered.Set)
 

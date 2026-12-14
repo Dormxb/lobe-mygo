@@ -39,10 +39,10 @@ var (
 	arrowTurn        = ui.Animation{Duration: 150 * time.Millisecond, Ease: motion.EaseOut}
 )
 
-// Select chooses one of p.Options into *selected from a popup below its trigger. The arrows open
-// it and move among the options, Enter or Space chooses one and Escape closes it. It returns the
-// trigger.
-func Select(selected *string, p SelectProps) ui.Element {
+// Select chooses an option into the bound selection from a popup below its trigger. The arrows
+// open the popup and move among the options, Enter or Space chooses one, and Escape closes it.
+// Select returns the trigger.
+func Select(selected *ui.Signal[string], p SelectProps) ui.Element {
 	tk := theme.TokensOf()
 	minHeight, fontSize, radius, padX, padY := float32(32), float32(14), tk.BorderRadius, float32(11), float32(4)
 	switch p.Size {
@@ -51,19 +51,18 @@ func Select(selected *string, p SelectProps) ui.Element {
 	case theme.Large:
 		minHeight, fontSize, radius, padX, padY = 40, 16, tk.BorderRadiusLG, 12, 6
 	}
-	chosen, open := ui.NewSignal(*selected), ui.NewSignal(false)
-	sel := ui.SelectBaseOpen(chosen, open)
+	open := ui.NewSignal(false)
+	sel := ui.SelectBaseOpen(selected, open)
 	tr := sel.Trigger.Style(s.MinHeight(minHeight)).Style(s.Padding(padY, padX)).Style(s.Gap(8)).Style(s.Radius(radius)).Style(s.FontSize(fontSize)).
 		Style(s.Align(s.Center)).Style(s.TextColor(tk.Text)).Style(s.Cursor(s.CursorPointer)).Unselectable().Style(fieldTransition)
 	if p.Disabled {
 		tr.Disabled(true).Style(s.Cursor(s.CursorNotAllowed)).Style(s.TextColor(tk.TextDisabled))
 	}
-	tr.OnChange(func() { *selected = chosen.Peek() })
-	styleField(tr, tk, p.Variant, false, open.Get)
+	styleField(tr, p.Variant, nil, open.Get)
 
 	tr.Children(func() {
 		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.DynamicOn(chosen.Get, func(value string) {
+			ui.DynamicOn(selected.Get, func(value string) {
 				for _, o := range p.Options {
 					if o.Value != value {
 						continue
@@ -93,23 +92,22 @@ func Select(selected *string, p SelectProps) ui.Element {
 		}), s.Background(tk.BgElevated), motion.Popup())
 		tk.Elevate(panel, theme.BoxShadowSecondary)
 		panel.Children(func() {
+			selection := ui.NewSelector(selected)
 			for _, o := range p.Options {
-				selected := o.Value == chosen.Peek()
-				item := selectOption(tk, sel, o, selected)
-				if selected {
-					ui.Watch(item.Size().Get, func(size, before ui.Size) {
-						if before.Height == 0 && size.Height > 0 {
-							item.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center})
-						}
-					})
-				}
+				chosen := func() bool { return selection.Is(o.Value) }
+				item := selectOption(tk, sel, o, chosen)
+				ui.Watch(chosen, func(on, _ bool) {
+					if on {
+						item.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center})
+					}
+				})
 			}
 		})
 	}, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: 4, MatchWidth: true})
 	return tr
 }
 
-func selectOption(tk *theme.Tokens, sel *ui.SelectParts[string], o SelectOption, chosen bool) ui.Element {
+func selectOption(tk *theme.Tokens, sel *ui.SelectParts[string], o SelectOption, chosen func() bool) ui.Element {
 	item := sel.Item(o.Value).Key(o.Value).Label(o.Label).Disabled(o.Disabled).Style(s.Padding(6, 12)).Style(s.MinHeight(32)).Style(s.Gap(8)).Style(s.Align(s.Center)).
 		Style(s.Radius(tk.BorderRadiusSM)).Style(s.AlignSelf(s.Stretch)).Style(s.FontSize(14)).Style(s.TextColor(tk.Text)).Style(optionTransition)
 	switch {
@@ -123,9 +121,9 @@ func selectOption(tk *theme.Tokens, sel *ui.SelectParts[string], o SelectOption,
 			ui.Icon(o.Icon).Style(s.FontSize(14), s.TextColor(tk.TextSecondary))
 		}
 		ui.Text(o.Label).Style(s.Grow(1), s.SingleLine(true))
-		if chosen {
+		ui.Show(chosen, func() {
 			ui.Icon(lucide.Check()).Style(s.FontSize(14), s.TextColor(tk.Primary), s.Margin(0, 0, 0, 8))
-		}
+		})
 	})
 	return item
 }

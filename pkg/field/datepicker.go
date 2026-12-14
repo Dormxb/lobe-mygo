@@ -33,9 +33,9 @@ type DatePickerProps struct {
 	Disabled bool
 }
 
-// DatePicker chooses a day into *value, the zero time while none is chosen, from a Calendar that
+// DatePicker chooses a day into the bound value, the zero time while none is chosen, from a Calendar that
 // opens below its trigger and closes once a day is chosen. It returns the trigger.
-func DatePicker(value *time.Time, p DatePickerProps) ui.Element {
+func DatePicker(value *ui.Signal[time.Time], p DatePickerProps) ui.Element {
 	tk := theme.TokensOf()
 	format, placeholder := p.Format, p.Placeholder
 	if format == "" {
@@ -46,7 +46,6 @@ func DatePicker(value *time.Time, p DatePickerProps) ui.Element {
 	}
 	box := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center))
 	open, focused := ui.NewSignal(false), ui.NewSignal(false)
-	selected := ui.NewSignal(*value)
 	var trigger ui.Element
 	box.Children(func() {
 		trigger = styleFieldRow(ui.ButtonBase(), tk, p.Size).
@@ -55,15 +54,15 @@ func DatePicker(value *time.Time, p DatePickerProps) ui.Element {
 			trigger.Disabled(true).Style(s.Cursor(s.CursorNotAllowed))
 			box.Style(ui.LiveOpacity(0.5))
 		}
-		clearable := func() bool { return p.AllowClear && !selected.Get().IsZero() && !p.Disabled }
+		clearable := func() bool { return p.AllowClear && !value.Get().IsZero() && !p.Disabled }
 		trigger.Children(func() {
 			ui.Text(func() string {
-				if date := selected.Get(); !date.IsZero() {
+				if date := value.Get(); !date.IsZero() {
 					return date.Format(format)
 				}
 				return placeholder
 			}).Style(s.TextColor(func() s.Color {
-				if selected.Get().IsZero() {
+				if value.Get().IsZero() {
 					return tk.TextPlaceholder
 				}
 				return tk.Text
@@ -75,15 +74,12 @@ func DatePicker(value *time.Time, p DatePickerProps) ui.Element {
 				return 1
 			}))
 		})
-		styleField(trigger, tk, p.Variant, false, func() bool { return open.Get() || focused.Get() })
+		styleField(trigger, p.Variant, nil, func() bool { return open.Get() || focused.Get() })
 		ui.Show(clearable, func() {
 			ui.ButtonBase().Label(l10n.Text("clear")).Style(s.Position(s.Absolute), s.Right(10), s.Top(0),
 				s.Bottom(0), s.Width(16), s.Radius(8), s.Align(s.Center), s.Justify(s.Center),
 				s.Cursor(s.CursorPointer), s.TextColor(tk.TextTertiary), s.Hover(s.TextColor(tk.TextSecondary))).
-				OnClick(func() {
-					*value = time.Time{}
-					selected.Set(*value)
-				}).Children(func() { ui.Icon(lucide.CircleX()).Style(s.FontSize(14)) })
+				OnClick(func() { value.Set(time.Time{}) }).Children(func() { ui.Icon(lucide.CircleX()).Style(s.FontSize(14)) })
 		})
 		if !p.Disabled {
 			trigger.OnClick(func() { open.Set(!open.Peek()) })
@@ -91,10 +87,7 @@ func DatePicker(value *time.Time, p DatePickerProps) ui.Element {
 				panel.Style(s.Radius(16), s.Background(tk.BgElevated), motion.Popup())
 				tk.Elevate(panel, theme.BoxShadowSecondary)
 				panel.Children(func() {
-					calendar(value, CalendarProps{DisabledDate: p.DisabledDate, WeekStart: p.WeekStart, NoToday: p.NoToday}, func() {
-						selected.Set(*value)
-						open.Set(false)
-					})
+					calendar(value, CalendarProps{DisabledDate: p.DisabledDate, WeekStart: p.WeekStart, NoToday: p.NoToday}, func() { open.Set(false) })
 				})
 			}, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: 4})
 		}

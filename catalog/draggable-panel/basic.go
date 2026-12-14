@@ -8,8 +8,8 @@ import (
 )
 
 var (
-	sideSize     float32 = 260
-	sideExpanded         = true
+	sideSize     = ui.NewSignal(float32(260))
+	sideExpanded = ui.NewSignal(true)
 )
 
 func Basic() {
@@ -19,7 +19,7 @@ func Basic() {
 			ui.Text("Conversation").Style(s.FontWeight(600))
 			ui.Text("Drag the seam to resize the panel, or use the button on it to collapse it.").Style(s.TextColor(tk.TextSecondary))
 		})
-		layout.DraggablePanel(&sideSize, &sideExpanded, layout.DraggablePanelProps{MinSize: 200, MaxSize: 420}, func() {
+		layout.DraggablePanel(sideSize, sideExpanded, layout.DraggablePanelProps{MinSize: 200, MaxSize: 420}, func() {
 			ui.Column().Style(s.Padding(16), s.Gap(6)).Children(func() {
 				ui.Text("Details").Style(s.FontWeight(600))
 				ui.Text("Participants, files and pinned messages.").Style(s.TextColor(tk.TextSecondary))

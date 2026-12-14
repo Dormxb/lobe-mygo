@@ -40,11 +40,11 @@ type sortState struct {
 
 var sortShift = ui.Animation{Duration: 250 * time.Millisecond, Ease: motion.EaseOut}
 
-// SortableList shows *items as rows that drag into a new order by the handle each row builds: row
+// SortableList shows items as rows that drag into a new order by the handle each row builds: row
 // gets an item and a func building its handle where it goes. key names an item for as long as it
 // lives. The handle reorders from the keyboard too: Space picks the row up and drops it, the arrow
 // keys move it, Escape puts it back.
-func SortableList[T any](items *[]T, key func(T) string, p SortableListProps, row func(item T, handle func())) ui.Element {
+func SortableList[T any](items *ui.Signal[[]T], key func(T) string, p SortableListProps, row func(item T, handle func())) ui.Element {
 	tk := theme.TokensOf()
 	gap := p.Gap
 	if gap <= 0 {
@@ -52,22 +52,21 @@ func SortableList[T any](items *[]T, key func(T) string, p SortableListProps, ro
 	}
 	list := ui.Column().Style(style.Gap(gap), style.AlignSelf(style.Stretch))
 	state := ui.NewSignalFunc(sortState{active: -1}, nil)
-	data := ui.NewSignalFunc(slices.Clone(*items), nil)
 	rows := make(map[string]ui.Element)
 	shifts := make(map[string]*ui.Animated)
 	index := func(k string) int {
-		return slices.IndexFunc(data.Peek(), func(it T) bool { return key(it) == k })
+		return slices.IndexFunc(items.Peek(), func(it T) bool { return key(it) == k })
 	}
 	lift := func(i int, keyboard bool) sortState {
-		bounds := make([]ui.Rect, len(data.Peek()))
-		for j, it := range data.Peek() {
+		bounds := make([]ui.Rect, len(items.Peek()))
+		for j, it := range items.Peek() {
 			bounds[j] = rows[key(it)].LayoutBounds()
 		}
 		return sortState{active: i, over: i, keyboard: keyboard, bounds: bounds}
 	}
 	drop := func(st sortState) {
 		if st.active != st.over {
-			out := slices.Clone(data.Peek())
+			out := slices.Clone(items.Peek())
 			// Reordering commits the layout offsets. Keep any remaining travel
 			// relative to the new slots, without applying the drag shift twice.
 			for i := min(st.active, st.over); i <= max(st.active, st.over); i++ {
@@ -82,17 +81,23 @@ func SortableList[T any](items *[]T, key func(T) string, p SortableListProps, ro
 				copy(out[st.over+1:st.active+1], out[st.over:st.active])
 			}
 			out[st.over] = moved
-			*items = out
-			data.Set(out)
+			state.Set(sortState{active: -1})
+			items.Set(out)
 			list.SetChanged()
+			return
 		}
 		state.Set(sortState{active: -1})
 	}
 	list.Children(func() {
-		ui.For(data, key, func(it T) {
+		ui.WatchFunc(items.Get, func(_, _ []T) {
+			if state.Peek().active >= 0 {
+				state.Set(sortState{active: -1})
+			}
+		}, nil)
+		ui.For(items, key, func(it T) {
 			k := key(it)
 			shift := ui.AnimateTo(func() float32 {
-				st, items := state.Get(), data.Get()
+				st, items := state.Get(), items.Get()
 				i := slices.IndexFunc(items, func(value T) bool { return key(value) == k })
 				if i < 0 {
 					return 0
@@ -101,7 +106,7 @@ func SortableList[T any](items *[]T, key func(T) string, p SortableListProps, ro
 			}, sortShift)
 			r := sortRow(tk, p.Variant).Style(ui.LivePose(ui.AnimatedPose{Y: shift}),
 				ui.LiveOpacity(func() float32 {
-					st, items := state.Get(), data.Get()
+					st, items := state.Get(), items.Get()
 					if st.active >= 0 && st.active < len(items) && key(items[st.active]) == k {
 						return 0.4
 					}
@@ -171,7 +176,7 @@ func SortableList[T any](items *[]T, key func(T) string, p SortableListProps, ro
 			ui.Overlay(func() {
 				st := state.Peek()
 				idx, b := st.active, st.bounds[st.active]
-				it := data.Peek()[idx]
+				it := items.Peek()[idx]
 				r := sortRow(tk, p.Variant).Style(style.Position(style.Absolute), style.Left(b.X), style.Width(b.W),
 					style.Dynamic(func() style.Attr {
 						st := state.Get()

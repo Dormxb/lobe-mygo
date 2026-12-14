@@ -28,7 +28,7 @@ var sidebarGroups = []sidebarGroup{
 }
 
 func sidebar() {
-	layout.DraggablePanel(&state.sidebarWidth, &state.sidebarOpen, layout.DraggablePanelProps{
+	layout.DraggablePanel(state.sidebarWidth, state.sidebarOpen, layout.DraggablePanelProps{
 		Placement: layout.Left,
 		MinSize:   240,
 		MaxSize:   400,

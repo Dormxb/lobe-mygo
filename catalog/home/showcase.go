@@ -13,11 +13,11 @@ import (
 )
 
 type showcase struct {
-	width     float32
-	expanded  bool
+	width     *ui.Signal[float32]
+	expanded  *ui.Signal[bool]
 	active    int
 	convs     []conversation
-	draft     string
+	draft     *ui.Signal[string]
 	streaming int
 	revision  *ui.Signal[int]
 	sent      int
@@ -29,7 +29,7 @@ func newShowcase() showcase {
 		cv.messages = slices.Clone(cv.messages)
 		convs[i] = cv
 	}
-	return showcase{width: 272, expanded: true, convs: convs, streaming: len(convs[0].messages) - 1, revision: ui.NewSignal(0)}
+	return showcase{width: ui.NewSignal(float32(272)), expanded: ui.NewSignal(true), draft: ui.NewSignal(""), convs: convs, streaming: len(convs[0].messages) - 1, revision: ui.NewSignal(0)}
 }
 
 // Showcase is the home page's live app: a chat client built from Lobe MyGo components.
@@ -39,7 +39,7 @@ func Showcase() {
 	state := newShowcase()
 	st := &state
 	root.Children(func() {
-		layout.DraggableSideNav(&st.width, &st.expanded, layout.DraggableSideNavProps{
+		layout.DraggableSideNav(st.width, st.expanded, layout.DraggableSideNavProps{
 			MinWidth: 54,
 			MaxWidth: 320,
 			Header:   func(nav layout.SideNavState) { sideHeader(tk, nav) },
@@ -86,7 +86,10 @@ func agentList(st *showcase, nav layout.SideNavState) {
 			}}
 	}
 	ui.Column().Style(s.Padding(0, 0, 8, 0)).Children(func() {
-		display.List(display.ListProps{Items: items, Active: st.convs[st.active].name,
+		display.List(display.ListProps{Items: items, ActiveReader: ui.NewMemo(func() string {
+			st.revision.Get()
+			return st.convs[st.active].name
+		}),
 			CollapseReader: nav.CollapseReader, RailWidth: nav.RailWidth, OnSelect: func(key string) {
 				for i, cv := range st.convs {
 					if key == cv.name && i != st.active {

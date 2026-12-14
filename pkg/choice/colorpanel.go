@@ -20,7 +20,6 @@ const (
 type pickerState struct {
 	hsv      *ui.Signal[hsva]
 	color    *ui.Signal[style.Color]
-	value    *style.Color
 	original style.Color
 }
 
@@ -32,21 +31,26 @@ var rainbow = []ui.GradientStop{
 
 func (st *pickerState) set(h hsva) {
 	st.hsv.Set(h)
-	*st.value = h.color()
-	st.color.Set(*st.value)
+	st.color.Set(h.color())
 }
 
 func (st *pickerState) setColor(color style.Color) {
+	st.color.Set(color)
+}
+
+func (st *pickerState) syncColor(color style.Color) {
+	if st.hsv.Peek().color() == color {
+		return
+	}
 	next := toHSV(color)
 	if next.s == 0 || next.v == 0 {
 		next.h = st.hsv.Peek().h
 	}
 	st.hsv.Set(next)
-	*st.value = color
-	st.color.Set(color)
 }
 
 func colorPanel(tk *theme.Tokens, st *pickerState, p ColorPickerProps) {
+	ui.Watch(st.color.Get, func(color, _ style.Color) { st.syncColor(color) })
 	hue := ui.NewSignal(float64(st.hsv.Peek().h))
 	alpha := ui.NewSignal(float64(st.hsv.Peek().a))
 	ui.Watch(st.hsv.Get, func(h, _ hsva) {
@@ -190,8 +194,8 @@ func colorInputs(st *pickerState, alpha bool) {
 	ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
 		ui.DynamicOn(st.color.Get, func(value style.Color) {
 			ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-				hex := formatHex(value)
-				field.Input(&hex, field.InputProps{Size: theme.Small, OnSubmit: func(text string) {
+				hex := ui.NewSignal(formatHex(value))
+				field.Input(hex, field.InputProps{Size: theme.Small, OnSubmit: func(text string) {
 					if col, ok := parseHex(text); ok {
 						if len(strings.TrimPrefix(strings.TrimSpace(text), "#")) <= 6 && alpha {
 							col = col.Alpha(float32(st.color.Peek().A) / 255)
@@ -202,8 +206,8 @@ func colorInputs(st *pickerState, alpha bool) {
 			})
 			if alpha {
 				ui.Box().Style(style.Width(52), style.NoShrink(true)).Children(func() {
-					text := strconv.Itoa(int(float32(value.A)/255*100 + 0.5))
-					field.Input(&text, field.InputProps{Size: theme.Small, OnSubmit: func(text string) {
+					text := ui.NewSignal(strconv.Itoa(int(float32(value.A)/255*100 + 0.5)))
+					field.Input(text, field.InputProps{Size: theme.Small, OnSubmit: func(text string) {
 						if n, err := strconv.Atoi(strings.TrimSuffix(strings.TrimSpace(text), "%")); err == nil {
 							h := st.hsv.Peek()
 							h.a = clamp01(float32(n) / 100)

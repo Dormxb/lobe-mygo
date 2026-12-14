@@ -9,7 +9,7 @@ import (
 )
 
 var (
-	basicTab int
+	basicTab = ui.NewSignal(0)
 	items    = []nav.TabItem{
 		{Label: "Chat", Icon: lucide.MessageSquare()},
 		{Label: "Files", Icon: lucide.Folder()},
@@ -27,7 +27,7 @@ var (
 func Basic() {
 	tk := theme.TokensOf()
 	ui.Column().Style(s.Width(420)).Children(func() {
-		nav.Tabs(&basicTab, nav.TabsProps{Items: items}, func(i int) {
+		nav.Tabs(basicTab, nav.TabsProps{Items: items}, func(i int) {
 			ui.Text(panels[i]).Style(s.TextColor(tk.TextSecondary))
 		})
 	})

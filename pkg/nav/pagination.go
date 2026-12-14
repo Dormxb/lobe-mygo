@@ -69,17 +69,16 @@ func pageItems(current, count, buffer int) []pageItem {
 
 var pageTransition = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: motion.EaseOut}, Colors: true})
 
-// Pagination pages through p.Total items, of which *current is the 1-based page shown: previous and
+// Pagination pages through p.Total items, with current holding the 1-based page shown: previous and
 // next buttons, the first and last pages, the pages around the current one, and ellipses between
 // that jump several pages and show a double chevron under the pointer.
-func Pagination(current *int, p PaginationProps) ui.Element {
+func Pagination(current *ui.Signal[int], p PaginationProps) ui.Element {
 	tk := theme.TokensOf()
 	size := p.PageSize
 	if size <= 0 {
 		size = 10
 	}
 	count := max(1, (p.Total+size-1)/size)
-	*current = min(max(*current, 1), count)
 	buffer, jump := 2, 5
 	if p.ShowLessItems {
 		buffer, jump = 1, 3
@@ -101,11 +100,9 @@ func Pagination(current *int, p PaginationProps) ui.Element {
 	case AlignEnd:
 		root.Style(s.AlignSelf(s.Stretch)).Style(s.Justify(s.End))
 	}
-	selectedPage := ui.NewSignal(*current)
-	goTo := func(page int) {
-		*current = min(max(page, 1), count)
-		selectedPage.Set(*current)
-	}
+	clamp := func(page int) int { return min(max(page, 1), count) }
+	ui.Watch(current.Get, func(page, _ int) { current.Set(clamp(page)) })
+	goTo := func(page int) { current.Set(clamp(page)) }
 
 	button := func(label string, disabled, selected bool) ui.Element {
 		b := ui.ButtonBase().Label(label).Disabled(disabled).Style(s.Height(side), s.MinWidth(side), s.Padding(0, 6, 0, 6), s.Radius(tk.BorderRadius), s.Justify(s.Center), s.Align(s.Center), s.FontSize(fontSize), s.FontWeight(500)).Style(pageTransition)
@@ -124,7 +121,7 @@ func Pagination(current *int, p PaginationProps) ui.Element {
 	}
 
 	root.Children(func() {
-		ui.DynamicOn(selectedPage.Get, func(current int) {
+		ui.DynamicOn(func() int { return clamp(current.Get()) }, func(current int) {
 			if p.ShowTotal != nil {
 				from, to := (current-1)*size+1, min(current*size, p.Total)
 				if p.Total == 0 {
@@ -164,7 +161,7 @@ func Pagination(current *int, p PaginationProps) ui.Element {
 				default:
 					page := int(it)
 					b := button(strconv.Itoa(page), p.Disabled, page == current)
-					b.Children(func() { ui.Text(strconv.Itoa(page)).Style(s.FontFeatures("tnum")) })
+					b.Selected(page == current).Children(func() { ui.Text(strconv.Itoa(page)).Style(s.FontFeatures("tnum")) })
 					b.OnClick(func() { goTo(page) })
 				}
 			}

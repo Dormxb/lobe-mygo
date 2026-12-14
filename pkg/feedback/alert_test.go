@@ -77,8 +77,8 @@ func TestAlertOutlinedAndPlainHaveNoFill(t *testing.T) {
 }
 
 func TestAlertCloses(t *testing.T) {
-	closed := false
-	tt := alertTester("Saved", AlertProps{Closed: &closed})
+	closed := ui.NewSignal(false)
+	tt := alertTester("Saved", AlertProps{Closed: closed})
 	info, ok := tt.AccessByRole(ui.RoleButton, "Close")
 	if !ok {
 		t.Fatal("no Close button")
@@ -86,7 +86,7 @@ func TestAlertCloses(t *testing.T) {
 	tt.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W/2, Y: info.Bounds.Y + info.Bounds.H/2})
 	tt.Advance(time.Second)
 	tt.Frame()
-	if !closed {
+	if !closed.Peek() {
 		t.Fatal("close did not set Closed")
 	}
 	if tt.HasText("Saved") {
@@ -127,5 +127,17 @@ func TestAlertTextIsNotSelectableByDefault(t *testing.T) {
 	tt.RightClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 	if err := tt.ChooseMenuItem("Copy"); err == nil {
 		t.Error("a plain alert offered to copy its text")
+	}
+}
+
+func TestAlertFollowsExternalClosedState(t *testing.T) {
+	closed := ui.NewSignal(true)
+	tt := alertTester("Saved", AlertProps{Closed: closed})
+	for _, hidden := range []bool{true, false, true} {
+		closed.Set(hidden)
+		tt.Advance(time.Second)
+		if tt.HasText("Saved") == hidden {
+			t.Fatalf("setting closed to %v left texts %q", hidden, tt.Texts())
+		}
 	}
 }

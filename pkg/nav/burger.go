@@ -31,25 +31,23 @@ type BurgerProps struct {
 	Variant action.ActionIconVariant
 }
 
-// Burger is a mobile header's menu button: it opens a drawer of rows from the top while *opened
+// Burger is a mobile header's menu button: it opens a drawer of rows from the top while opened
 // is true and turns into a close button.
-func Burger(opened *bool, p BurgerProps) ui.Element {
+func Burger(opened *ui.Signal[bool], p BurgerProps) ui.Element {
 	tk := theme.TokensOf()
 	header := p.HeaderHeight
 	if header <= 0 {
 		header = 64
 	}
-	shown := ui.NewSignal(*opened)
-	ui.Watch(shown.Get, func(v, _ bool) { *opened = v })
 	openLabel, closeLabel := l10n.Text("menuOpen"), l10n.Text("menuClose")
 	toggle := action.ActionIcon(lucide.Menu(), action.ActionIconProps{Size: p.Size, Variant: p.Variant})
 	toggle.Label(func() string {
-		if shown.Get() {
+		if opened.Get() {
 			return closeLabel
 		}
 		return openLabel
-	}).OnClick(func() { shown.Set(!shown.Peek()) })
-	burgerPanel(tk, shown, header, p)
+	}).OnClick(func() { opened.Set(!opened.Peek()) })
+	burgerPanel(tk, opened, header, p)
 	return toggle
 }
 

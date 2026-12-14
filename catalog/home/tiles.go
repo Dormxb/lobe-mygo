@@ -39,8 +39,8 @@ var Tiles = []Tile{
 		code.Highlighter(tileCode, code.HighlighterProps{Language: "go", FullFeatured: true, FileName: "main.go"}).Style(s.Width(480))
 	}},
 	{"calendar", 260, 260, func() {
-		day := tileDay
-		field.Calendar(&day, field.CalendarProps{NoToday: true})
+		day := ui.NewSignal(tileDay)
+		field.Calendar(day, field.CalendarProps{NoToday: true})
 	}},
 	{"qr", 260, 260, func() {
 		code.QRCode("https://mygo.lobehub.com", code.QRCodeProps{Size: 150})
@@ -86,30 +86,30 @@ func agentsTile() {
 }
 
 func controlsTile() {
-	on, checked := true, true
-	level, stars := 64.0, 4.0
-	tab := 1
+	on, checked := ui.NewSignal(true), ui.NewSignal(true)
+	level, stars := ui.NewSignal(64.0), ui.NewSignal(4.0)
+	tab := ui.NewSignal(1)
 	ui.Column().Style(s.Width(220), s.Gap(16)).Children(func() {
-		action.Segmented(&tab, []string{"Chat", "Files", "Agents"}, action.SegmentedProps{Block: true})
+		action.Segmented(tab, []string{"Chat", "Files", "Agents"}, action.SegmentedProps{Block: true})
 		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
-			choice.Switch(&on, choice.SwitchProps{}).Label("Sync")
+			choice.Switch(on, choice.SwitchProps{}).Label("Sync")
 			ui.Text("Sync across devices")
 		})
-		choice.Slider(&level, choice.SliderProps{}).Style(s.AlignSelf(s.Stretch))
-		choice.Rate(&stars, choice.RateProps{})
-		choice.Checkbox(&checked, "Remember me", choice.CheckboxProps{})
+		choice.Slider(level, choice.SliderProps{}).Style(s.AlignSelf(s.Stretch))
+		choice.Rate(stars, choice.RateProps{})
+		choice.Checkbox(checked, "Remember me", choice.CheckboxProps{})
 	})
 }
 
 func swatchesTile() {
 	tk := theme.TokensOf()
-	color := tk.Purple
+	color := ui.NewSignal(tk.Purple)
 	ui.Column().Style(s.Gap(14), s.Align(s.Center)).Children(func() {
 		var swatches []choice.ColorSwatch
 		for _, col := range []s.Color{tk.Red, tk.Orange, tk.Gold, tk.Green, tk.Cyan, tk.Blue, tk.Geekblue, tk.Purple, tk.Magenta} {
 			swatches = append(swatches, choice.ColorSwatch{Color: col})
 		}
-		choice.ColorSwatches(&color, choice.ColorSwatchesProps{Colors: swatches})
+		choice.ColorSwatches(color, choice.ColorSwatchesProps{Colors: swatches})
 		ui.Row().Style(s.Gap(6)).Children(func() {
 			for _, t := range []struct {
 				label string

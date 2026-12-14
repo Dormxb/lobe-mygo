@@ -8,14 +8,14 @@ import (
 )
 
 var (
-	navSize     float32 = 220
-	navExpanded         = true
+	navSize     = ui.NewSignal(float32(220))
+	navExpanded = ui.NewSignal(true)
 )
 
 func Placement() {
 	tk := theme.TokensOf()
 	frame(tk, func() {
-		layout.DraggablePanel(&navSize, &navExpanded, layout.DraggablePanelProps{Placement: layout.Left, CollapseThreshold: 120}, func() {
+		layout.DraggablePanel(navSize, navExpanded, layout.DraggablePanelProps{Placement: layout.Left, CollapseThreshold: 120}, func() {
 			ui.Column().Style(s.Padding(16), s.Gap(6)).Children(func() {
 				ui.Text("Sessions").Style(s.FontWeight(600))
 				ui.Text("Drag below 120 DIPs to collapse.").Style(s.TextColor(tk.TextSecondary))

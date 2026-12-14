@@ -8,30 +8,6 @@ import (
 	"time"
 )
 
-type radioBinding struct {
-	signal any
-	users  int
-}
-
-// Radios bound to the same pointer share their selection for as long as they are mounted.
-var radioBindings = map[any]*radioBinding{}
-
-func bindRadio[T comparable](selected *T) *ui.Signal[T] {
-	binding := radioBindings[selected]
-	if binding == nil {
-		binding = &radioBinding{signal: ui.NewSignal(*selected)}
-		radioBindings[selected] = binding
-	}
-	binding.users++
-	ui.OnCleanup(func() {
-		binding.users--
-		if binding.users == 0 {
-			delete(radioBindings, selected)
-		}
-	})
-	return binding.signal.(*ui.Signal[T])
-}
-
 type RadioProps struct {
 	// Size is the circle's diameter in DIPs; 0 is 16.
 	Size float32
@@ -46,18 +22,17 @@ type RadioGroupProps struct {
 	Gap float32
 }
 
-// Radio shows a radio button choosing value into *selected, with a label. Build radios of one
+// Radio shows a radio button choosing value into the bound selection, with a label. Build radios of one
 // choice in a RadioGroup, where the arrows move between them.
-func Radio[T comparable](selected *T, value T, label string, p RadioProps) ui.Element {
+func Radio[T comparable](selected *ui.Signal[T], value T, label string, p RadioProps) ui.Element {
 	tk := theme.TokensOf()
 	size := p.Size
 	if size <= 0 {
 		size = 16
 	}
-	selection := bindRadio(selected)
-	checked := func() bool { return selection.Get() == value }
-	row := ui.RadioBase(selection, value).Style(s.Gap(float32(int(size/2))), s.Align(s.Center),
-		s.Cursor(s.CursorPointer)).Unselectable().OnChange(func() { *selected = selection.Peek() })
+	checked := func() bool { return selected.Get() == value }
+	row := ui.RadioBase(selected, value).Style(s.Gap(float32(int(size/2))), s.Align(s.Center),
+		s.Cursor(s.CursorPointer)).Unselectable()
 	hovered := ui.NewSignal(false)
 	row.OnHover(hovered.Set)
 	if p.Disabled {
@@ -91,7 +66,7 @@ func Radio[T comparable](selected *T, value T, label string, p RadioProps) ui.El
 		}
 		circle.Children(func() {
 			start := float32(0)
-			if selection.Peek() == value {
+			if selected.Peek() == value {
 				start = 1
 			}
 			scale := ui.NewAnimated(start, ui.Animation{})

@@ -7,10 +7,10 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/lucide"
 )
 
-var key = "sk-lobe-1234567890"
+var key = ui.NewSignal("example-api-key")
 
 func Basic() {
 	ui.Column().Style(s.Gap(12), s.Width(320)).Children(func() {
-		field.InputPassword(&key, field.InputProps{Prefix: lucide.KeyRound(), Placeholder: "API key"}).Label("API key")
+		field.InputPassword(key, field.InputProps{Prefix: lucide.KeyRound(), Placeholder: "API key"}).Label("API key")
 	})
 }

@@ -12,11 +12,11 @@ import (
 )
 
 func TestDatePickerOpensPicksAndClears(t *testing.T) {
-	var v time.Time
+	v := ui.NewSignal(time.Time{})
 	tt := ui.NewTester(func() {
 		theme.Apply()
 		ui.Column().Style(s.Padding(20), s.Width(260)).Children(func() {
-			DatePicker(&v, DatePickerProps{AllowClear: true}).Label("Due")
+			DatePicker(v, DatePickerProps{AllowClear: true}).Label("Due")
 		})
 	}, 400, 500)
 	if !tt.HasText("Select date") {
@@ -32,8 +32,8 @@ func TestDatePickerOpensPicksAndClears(t *testing.T) {
 	tt.ClickAt(ui.Point{X: d.X + d.W/2, Y: d.Y + d.H/2})
 	tt.Advance(time.Second)
 	tt.Frame()
-	if v.Format("2006-01-02") != name {
-		t.Fatalf("value %v, want %s", v, name)
+	if v.Peek().Format("2006-01-02") != name {
+		t.Fatalf("value %v, want %s", v.Peek(), name)
 	}
 	if _, ok := tt.AccessByRole(ui.RoleButton, "Today"); ok {
 		t.Error("the calendar stays open after choosing a day")
@@ -44,8 +44,8 @@ func TestDatePickerOpensPicksAndClears(t *testing.T) {
 	c := role(t, tt, ui.RoleButton, "Clear")
 	tt.ClickAt(ui.Point{X: c.X + c.W/2, Y: c.Y + c.H/2})
 	tt.Frame()
-	if !v.IsZero() || !tt.HasText("Select date") {
-		t.Errorf("after Clear: value %v texts %q", v, tt.Texts())
+	if !v.Peek().IsZero() || !tt.HasText("Select date") {
+		t.Errorf("after Clear: value %v texts %q", v.Peek(), tt.Texts())
 	}
 }
 
@@ -61,11 +61,11 @@ func TestDatePickerClearButtonCenteredAndStates(t *testing.T) {
 		{"large", theme.Large},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			v := picked
+			v := ui.NewSignal(picked)
 			tt := ui.NewTester(func() {
 				theme.Apply()
 				ui.Column().Style(s.Padding(20), s.Width(260)).Children(func() {
-					DatePicker(&v, DatePickerProps{AllowClear: true, Size: tc.size}).Label("Due")
+					DatePicker(v, DatePickerProps{AllowClear: true, Size: tc.size}).Label("Due")
 				})
 			}, 400, 200)
 			due := role(t, tt, ui.RoleButton, "Due")
@@ -110,11 +110,11 @@ func TestDatePickerClearButtonCenteredAndStates(t *testing.T) {
 		{"disabled", picked, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			v := tc.value
+			v := ui.NewSignal(tc.value)
 			tt := ui.NewTester(func() {
 				theme.Apply()
 				ui.Column().Style(s.Padding(20), s.Width(260)).Children(func() {
-					DatePicker(&v, DatePickerProps{AllowClear: true, Disabled: tc.disabled}).Label("Due")
+					DatePicker(v, DatePickerProps{AllowClear: true, Disabled: tc.disabled}).Label("Due")
 				})
 			}, 400, 200)
 			if _, ok := tt.AccessByRole(ui.RoleButton, "Clear"); ok {

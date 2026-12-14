@@ -30,9 +30,9 @@ var (
 	starHover = ui.Animation{Duration: 150 * time.Millisecond, Ease: motion.CSSEase}
 )
 
-// Rate shows a rating of *value out of p.Count stars, which a click on a star sets and the
+// Rate shows the bound rating out of p.Count stars, which a click on a star sets and the
 // pointer previews; the arrows, Home and End move it while it has the focus.
-func Rate(value *float64, p RateProps) ui.Element {
+func Rate(value *ui.Signal[float64], p RateProps) ui.Element {
 	tk := theme.TokensOf()
 	count := p.Count
 	if count <= 0 {
@@ -70,11 +70,9 @@ func Rate(value *float64, p RateProps) ui.Element {
 		}
 		return v
 	}
-	current := ui.NewSignal(*value)
 	hovered, x := ui.NewSignal(false), ui.NewSignal(float32(0))
 	set := func(v float64) {
-		*value = clamp(v)
-		current.Set(*value)
+		value.Set(clamp(v))
 		root.SetChanged()
 	}
 	if !p.Disabled {
@@ -89,8 +87,8 @@ func Rate(value *float64, p RateProps) ui.Element {
 			key ui.Key
 			to  func() float64
 		}{
-			{ui.KeyRight, func() float64 { return *value + step }}, {ui.KeyUp, func() float64 { return *value + step }},
-			{ui.KeyLeft, func() float64 { return *value - step }}, {ui.KeyDown, func() float64 { return *value - step }},
+			{ui.KeyRight, func() float64 { return value.Peek() + step }}, {ui.KeyUp, func() float64 { return value.Peek() + step }},
+			{ui.KeyLeft, func() float64 { return value.Peek() - step }}, {ui.KeyDown, func() float64 { return value.Peek() - step }},
 			{ui.KeyHome, func() float64 { return 0 }}, {ui.KeyEnd, func() float64 { return float64(count) }},
 		} {
 			root.OnShortcut(0, k.key, func() { set(k.to()) })
@@ -100,9 +98,9 @@ func Rate(value *float64, p RateProps) ui.Element {
 		if hovered.Get() {
 			return at(x.Get())
 		}
-		return current.Get()
+		return value.Get()
 	}
-	root.Range(0, float64(count), current).Step(step)
+	root.Range(0, float64(count), value).Step(step)
 	root.Children(func() {
 		for i := range count {
 			scale := ui.AnimateTo(func() float32 {

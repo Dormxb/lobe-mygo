@@ -40,13 +40,11 @@ var menuItemTransition = ui.Animate(&ui.Transition{
 	Colors:    true,
 })
 
-// DropdownMenu shows a menu of p.Items below a trigger. It updates *open
+// DropdownMenu shows a menu of p.Items below a trigger. It updates open
 // when the trigger opens the menu or the menu is dismissed.
-func DropdownMenu(open *bool, p DropdownMenuProps, trigger func(t ui.Element)) {
+func DropdownMenu(open *ui.Signal[bool], p DropdownMenuProps, trigger func(t ui.Element)) {
 	tk := theme.TokensOf()
-	shown := ui.NewSignal(*open)
-	ui.Watch(shown.Get, func(v, _ bool) { *open = v })
-	m := ui.MenuBase(shown)
+	m := ui.MenuBase(open)
 	trigger(m.Trigger)
 	m.Popup(func(panel ui.Element) {
 		menuPanel(tk, panel, m, p)

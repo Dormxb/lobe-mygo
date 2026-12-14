@@ -11,7 +11,7 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
-func selectTester(v *string, p SelectProps) *ui.Tester {
+func selectTester(v *ui.Signal[string], p SelectProps) *ui.Tester {
 	p.Options = []SelectOption{{Value: "gpt", Label: "GPT-5"}, {Value: "claude", Label: "Claude"}, {Value: "gemini", Label: "Gemini", Disabled: true}}
 	return ui.NewTester(func() {
 		theme.Apply()
@@ -20,8 +20,8 @@ func selectTester(v *string, p SelectProps) *ui.Tester {
 }
 
 func TestSelectShowsPlaceholderThenChoice(t *testing.T) {
-	v := ""
-	tt := selectTester(&v, SelectProps{Placeholder: "Pick a model"})
+	v := ui.NewSignal("")
+	tt := selectTester(v, SelectProps{Placeholder: "Pick a model"})
 	if !tt.HasText("Pick a model") {
 		t.Fatalf("texts %q, want the placeholder", tt.Texts())
 	}
@@ -35,8 +35,8 @@ func TestSelectShowsPlaceholderThenChoice(t *testing.T) {
 	tt.Click("Claude")
 	tt.Advance(time.Second)
 	tt.Frame()
-	if v != "claude" {
-		t.Fatalf("value %q after choosing Claude", v)
+	if v.Peek() != "claude" {
+		t.Fatalf("value %q after choosing Claude", v.Peek())
 	}
 	if tt.HasText("GPT-5") || !tt.HasText("Claude") {
 		t.Errorf("after choosing: %q, want the popup closed and Claude in the trigger", tt.Texts())
@@ -45,8 +45,8 @@ func TestSelectShowsPlaceholderThenChoice(t *testing.T) {
 
 func TestSelectPopupMatchesTriggerAndMarksChoice(t *testing.T) {
 	tk := theme.Light()
-	v := "gpt"
-	tt := selectTester(&v, SelectProps{})
+	v := ui.NewSignal("gpt")
+	tt := selectTester(v, SelectProps{})
 	tt.Click("GPT-5")
 	tt.Advance(time.Second)
 	tt.Frame()
@@ -57,22 +57,34 @@ func TestSelectPopupMatchesTriggerAndMarksChoice(t *testing.T) {
 	if claude.X < 20 || claude.X > 40 {
 		t.Errorf("option at x %v, want the popup under the trigger at 20", claude.X)
 	}
-	check := false
-	row := claude.Y - 32 + claude.H/2
-	for x := float32(200); x < 260; x++ {
-		for dy := float32(-3); dy <= 3; dy++ {
-			if testkit.Near(testkit.PixelAt(tt, 400, x, row+dy), tk.Primary) {
-				check = true
+	hasCheck := func(label string) bool {
+		bounds := role(t, tt, ui.RoleListItem, label)
+		for x := bounds.X + bounds.W - 32; x < bounds.X+bounds.W; x++ {
+			for dy := float32(-3); dy <= 3; dy++ {
+				if testkit.Near(testkit.PixelAt(tt, 400, x, bounds.Y+bounds.H/2+dy), tk.Primary) {
+					return true
+				}
 			}
 		}
+		return false
 	}
-	if !check {
+	if !hasCheck("GPT-5") {
 		t.Error("chosen option has no Primary check at the end of its row")
 	}
 	tt.Click("Gemini")
 	tt.Advance(time.Second)
-	if v != "gpt" {
-		t.Errorf("disabled option chosen: %q", v)
+	if v.Peek() != "gpt" {
+		t.Errorf("disabled option chosen: %q", v.Peek())
+	}
+	v.Set("claude")
+	tt.Advance(time.Second)
+	if !hasCheck("Claude") || hasCheck("GPT-5") {
+		t.Error("the open popup did not move the check to the externally selected option")
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(time.Second)
+	if tt.HasText("GPT-5") || !tt.HasText("Claude") {
+		t.Errorf("after closing: %q, want only the externally selected trigger label", tt.Texts())
 	}
 }
 
@@ -87,11 +99,11 @@ func TestSelectPopupScrollsAndFitsWindow(t *testing.T) {
 	}
 
 	t.Run("wheel_and_keys_in_256_popup", func(t *testing.T) {
-		v := "Option 00"
+		v := ui.NewSignal("Option 00")
 		tt := ui.NewTester(func() {
 			theme.Apply()
 			ui.Column().Style(s.Padding(20)).Children(func() {
-				Select(&v, SelectProps{Options: options}).Style(s.Width(240))
+				Select(v, SelectProps{Options: options}).Style(s.Width(240))
 			})
 		}, 400, 400)
 
@@ -131,11 +143,11 @@ func TestSelectPopupScrollsAndFitsWindow(t *testing.T) {
 	})
 
 	t.Run("opens_scrolled_to_selected", func(t *testing.T) {
-		v := "Option 25"
+		v := ui.NewSignal("Option 25")
 		tt := ui.NewTester(func() {
 			theme.Apply()
 			ui.Column().Style(s.Padding(20)).Children(func() {
-				Select(&v, SelectProps{Options: options}).Style(s.Width(240))
+				Select(v, SelectProps{Options: options}).Style(s.Width(240))
 			})
 		}, 400, 400)
 
@@ -157,17 +169,38 @@ func TestSelectPopupScrollsAndFitsWindow(t *testing.T) {
 		tt.ClickAt(ui.Point{X: opt24.X + opt24.W/2, Y: opt24.Y + opt24.H/2})
 		tt.Advance(time.Second)
 		tt.Frame()
-		if v != "Option 24" {
-			t.Fatalf("selected = %q, want Option 24", v)
+		if v.Peek() != "Option 24" {
+			t.Fatalf("selected = %q, want Option 24", v.Peek())
+		}
+	})
+
+	t.Run("scrolls_when_selection_changes_while_open", func(t *testing.T) {
+		v := ui.NewSignal("Option 00")
+		tt := ui.NewTester(func() {
+			theme.Apply()
+			ui.Column().Style(s.Padding(20)).Children(func() {
+				Select(v, SelectProps{Options: options}).Style(s.Width(240))
+			})
+		}, 400, 400)
+		if err := tt.Click("Option 00"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Advance(time.Second)
+		v.Set("Option 29")
+		tt.Advance(time.Second)
+		lb := role(t, tt, ui.RoleList, "")
+		option := role(t, tt, ui.RoleListItem, "Option 29")
+		if !inBox(option, lb) {
+			t.Errorf("externally selected option %+v, want fully visible in listbox %+v", option, lb)
 		}
 	})
 
 	t.Run("clamps_to_window_room", func(t *testing.T) {
-		v := "Option 00"
+		v := ui.NewSignal("Option 00")
 		tt := ui.NewTester(func() {
 			theme.Apply()
 			ui.Column().Style(s.Padding(140, 20)).Children(func() {
-				Select(&v, SelectProps{Options: options}).Style(s.Width(240))
+				Select(v, SelectProps{Options: options}).Style(s.Width(240))
 			})
 		}, 400, 320)
 

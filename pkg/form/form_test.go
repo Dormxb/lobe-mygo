@@ -39,7 +39,7 @@ func newHarness(t *testing.T, p Props[profile]) *harness {
 			View(h.f, p, func() {
 				Group(h.f, GroupProps{Title: "Profile"}, func() {
 					Field(h.f, FieldProps{Name: "name", Label: "Name", Desc: "Shown to other members", Required: true, Value: func() any { return h.f.Values.Name }}, func() {
-						field.Input(&h.f.Values.Name, field.InputProps{Placeholder: "Name"}).OnChange(func() { h.f.FieldChanged("name") }).Label("name input")
+						field.Input(BindValue(h.f, "name", &h.f.Values.Name), field.InputProps{Placeholder: "Name"}).Label("name input")
 					})
 					Field(h.f, FieldProps{Name: "email", Label: "Email", Value: func() any { return h.f.Values.Email },
 						Validate: func() string {
@@ -54,7 +54,7 @@ func newHarness(t *testing.T, p Props[profile]) *harness {
 							}
 							return ""
 						}}, func() {
-						field.Input(&h.f.Values.Email, field.InputProps{Placeholder: "Email"}).OnChange(func() { h.f.FieldChanged("email") }).Label("email input")
+						field.Input(BindValue(h.f, "email", &h.f.Values.Email), field.InputProps{Placeholder: "Email"}).Label("email input")
 					})
 				})
 				SubmitFooter(h.f, SubmitFooterProps{})
@@ -276,7 +276,7 @@ func TestDepsRecheckDependentFields(t *testing.T) {
 		ui.Column().Style(s.Padding(20), s.Width(600)).Children(func() {
 			View(f, Props[signup]{}, func() {
 				Field(f, FieldProps{Name: "password", Label: "Password", Value: func() any { return f.Values.Password }}, func() {
-					field.Input(&f.Values.Password, field.InputProps{}).OnChange(func() { f.FieldChanged("password") }).Label("password input")
+					field.Input(BindValue(f, "password", &f.Values.Password), field.InputProps{}).Label("password input")
 				})
 				Field(f, FieldProps{Name: "confirm", Label: "Confirm", Value: func() any { return f.Values.Confirm }, Deps: []string{"password"},
 					Validate: func() string {
@@ -285,7 +285,7 @@ func TestDepsRecheckDependentFields(t *testing.T) {
 						}
 						return ""
 					}}, func() {
-					field.Input(&f.Values.Confirm, field.InputProps{}).OnChange(func() { f.FieldChanged("confirm") }).Label("confirm input")
+					field.Input(BindValue(f, "confirm", &f.Values.Confirm), field.InputProps{}).Label("confirm input")
 				})
 			})
 		})
@@ -334,7 +334,7 @@ func TestVerticalLayoutPutsLabelsAbove(t *testing.T) {
 		ui.Column().Style(s.Padding(20), s.Width(600)).Children(func() {
 			View(f, Props[profile]{Layout: Vertical}, func() {
 				Field(f, FieldProps{Name: "name", Label: "Name", Desc: "Shown to others", Value: f.Values.Name}, func() {
-					field.Input(&f.Values.Name, field.InputProps{}).Label("name input")
+					field.Input(BindValue(f, "name", &f.Values.Name), field.InputProps{}).Label("name input")
 				})
 			})
 		})
@@ -369,7 +369,7 @@ func TestAsyncErrorStaysWhileRechecking(t *testing.T) {
 						}
 						return "Taken"
 					}}, func() {
-					field.Input(&f.Values.Slug, field.InputProps{})
+					field.Input(BindValue(f, "slug", &f.Values.Slug), field.InputProps{})
 				})
 				SubmitFooter(f, SubmitFooterProps{})
 			})

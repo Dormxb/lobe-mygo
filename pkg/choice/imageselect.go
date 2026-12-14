@@ -26,9 +26,9 @@ type ImageSelectProps[T comparable] struct {
 	Height float32
 }
 
-// ImageSelect chooses one of p.Options into *value from a row of pictures with labels, as a theme
+// ImageSelect chooses one of p.Options into the bound value from a row of pictures with labels, as a theme
 // or layout picker; the chosen picture shows a ring and the arrows move among them.
-func ImageSelect[T comparable](value *T, p ImageSelectProps[T]) ui.Element {
+func ImageSelect[T comparable](value *ui.Signal[T], p ImageSelectProps[T]) ui.Element {
 	tk := theme.TokensOf()
 	w, h := p.Width, p.Height
 	if w <= 0 {
@@ -37,13 +37,11 @@ func ImageSelect[T comparable](value *T, p ImageSelectProps[T]) ui.Element {
 	if h <= 0 {
 		h = 86
 	}
-	chosen := ui.NewSignal(*value)
 	return ui.RadioGroup(func() {
 		for i, it := range p.Options {
-			b := ui.RadioBase(chosen, it.Value).Key(i).Label(it.Label).Style(s.Direction(s.Vertical), s.Align(s.Center),
-				s.Gap(4), s.Cursor(s.CursorPointer), checkboxTransition).Unselectable().
-				OnChange(func() { *value = chosen.Peek() })
-			active := func() bool { return chosen.Get() == it.Value }
+			b := ui.RadioBase(value, it.Value).Key(i).Label(it.Label).Style(s.Direction(s.Vertical), s.Align(s.Center),
+				s.Gap(4), s.Cursor(s.CursorPointer), checkboxTransition).Unselectable()
+			active := func() bool { return value.Get() == it.Value }
 			hovered := ui.NewSignal(false)
 			b.OnHover(hovered.Set).Style(s.TextColor(func() s.Color {
 				if active() {

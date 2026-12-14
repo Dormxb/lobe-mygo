@@ -21,6 +21,8 @@ type SearchBarProps struct {
 	Platform display.HotkeyPlatform
 	// Loading spins a loader in place of the search icon.
 	Loading bool
+	// LoadingFunc supplies the loading state when it changes after mounting.
+	LoadingFunc func() bool
 	// Variant picks the surface, as Input's.
 	Variant InputVariant
 	// Size sets the height (24, 32 or 40), padding and font size, as Input's.
@@ -31,31 +33,32 @@ type SearchBarProps struct {
 
 // SearchBar is an Input for a search query: a search icon before it, a button clearing the query,
 // and an optional window-wide shortcut that focuses it. It returns the text input.
-func SearchBar(query *string, p SearchBarProps) ui.Element {
+func SearchBar(query *ui.Signal[string], p SearchBarProps) ui.Element {
 	tk := theme.TokensOf()
 	placeholder := p.Placeholder
 	if placeholder == "" {
 		placeholder = l10n.Text("searchPlaceholder")
 	}
-	draft, focused := ui.NewSignal(*query), ui.NewSignal(false)
+	focused := ui.NewSignal(false)
+	loading := p.LoadingFunc
+	if loading == nil {
+		loading = func() bool { return p.Loading }
+	}
 	mod, key, hasShortcut := display.HotkeyBinding(p.ShortKey, p.Platform)
 	root := fieldRow(tk, p.Size).Style(s.Gap(4))
 	var input ui.Element
 	root.Children(func() {
-		glyph := lucide.Search()
-		if p.Loading {
-			glyph = lucide.LoaderCircle()
-		}
-		icon := ui.Icon(glyph).Style(s.TextColor(tk.TextPlaceholder), s.NoShrink(true), s.Margin(0, 4, 0, 0))
-		if p.Loading {
+		iconStyle := s.Of(s.TextColor(tk.TextPlaceholder), s.NoShrink(true), s.Margin(0, 4, 0, 0))
+		ui.Show(loading, func() {
 			spin := ui.Loop(time.Second, ui.Linear)
-			icon.Style(s.Rotate(func() float32 { return spin.Get() * 360 }))
-		}
-		input = ui.TextInputBase(draft).Placeholder(placeholder).
-			OnChange(func() { *query = draft.Peek() }).
+			ui.Icon(lucide.LoaderCircle()).Style(iconStyle, s.Rotate(func() float32 { return spin.Get() * 360 }))
+		}, func() {
+			ui.Icon(lucide.Search()).Style(iconStyle)
+		})
+		input = ui.TextInputBase(query).Placeholder(placeholder).
 			OnSubmit(func() {
 				if p.OnSearch != nil {
-					p.OnSearch(draft.Peek())
+					p.OnSearch(query.Peek())
 				}
 			}).
 			Style(s.Grow(1), s.PlaceholderColor(tk.TextPlaceholder)).FocusRing(false).OnFocus(focused.Set)
@@ -63,13 +66,12 @@ func SearchBar(query *string, p SearchBarProps) ui.Element {
 			input.KeyShortcuts(mod, key)
 			ui.Shortcut(mod, key, func() { input.Focus() })
 		}
-		ui.Show(func() bool { return draft.Get() != "" }, func() {
+		ui.Show(func() bool { return query.Get() != "" }, func() {
 			ui.ButtonBase().Label(l10n.Text("clear")).Style(s.Width(16), s.Height(16), s.Radius(8),
 				s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true), s.Cursor(s.CursorPointer),
 				s.TextColor(tk.TextTertiary), s.Hover(s.TextColor(tk.TextSecondary))).
 				OnClick(func() {
-					*query = ""
-					draft.Set("")
+					query.Set("")
 					input.Focus()
 				}).Children(func() { ui.Icon(lucide.CircleX()).Style(s.FontSize(14)) })
 		}, func() {
@@ -81,6 +83,6 @@ func SearchBar(query *string, p SearchBarProps) ui.Element {
 			}
 		})
 	})
-	styleField(root, tk, p.Variant, false, focused.Get)
+	styleField(root, p.Variant, nil, focused.Get)
 	return input
 }

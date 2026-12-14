@@ -32,22 +32,21 @@ type ColorPickerProps struct {
 	Disabled bool
 }
 
-// ColorPicker chooses *value in a panel that opens below its trigger: a saturation and brightness
+// ColorPicker chooses the bound value in a panel that opens below its trigger: a saturation and brightness
 // area, a hue slider, an optional alpha slider, a hex field and presets. Its value changes as the
 // controls move, and the half of the compare tile showing the color it opened with brings it back.
 // It returns the trigger.
-func ColorPicker(value *s.Color, p ColorPickerProps) ui.Element {
+func ColorPicker(value *ui.Signal[s.Color], p ColorPickerProps) ui.Element {
 	tk := theme.TokensOf()
-	color := ui.NewSignal(*value)
 	b := ui.ButtonBase().Style(s.Cursor(s.CursorPointer), s.NoShrink(true), s.AlignSelf(s.Start))
 	if p.Disabled {
 		b.Disabled(true).Style(s.Cursor(s.CursorNotAllowed)).Style(ui.LiveOpacity(0.5))
 	}
 	switch p.Trigger {
 	case ColorTriggerField:
-		fieldTrigger(tk, b, color, p)
+		fieldTrigger(tk, b, value, p)
 	case ColorTriggerChip:
-		chipTrigger(tk, b, color, p.Size)
+		chipTrigger(tk, b, value, p.Size)
 	default:
 		side := float32(28)
 		switch p.Size {
@@ -57,27 +56,24 @@ func ColorPicker(value *s.Color, p ColorPickerProps) ui.Element {
 			side = 32
 		}
 		b.Style(s.Width(side), s.Height(side)).Style(s.Radius(8)).Style(s.Overflow(s.Clip)).Style(s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 1, Color: tk.FillSecondary, Inset: true})).Children(func() {
-			colorTile(tk, color.Get)
+			colorTile(tk, value.Get)
 		})
 	}
-	colorPopover(b, value, color, p)
+	ColorPopover(b, value, p)
 	return b
 }
 
 // ColorPopover opens the ColorPicker panel by anchor, a button, when it is clicked, choosing
-// *value; ColorPicker and ColorSwatches open theirs with it.
-func ColorPopover(anchor ui.Element, value *s.Color, p ColorPickerProps) {
-	colorPopover(anchor, value, ui.NewSignal(*value), p)
-}
-
-func colorPopover(anchor ui.Element, value *s.Color, color *ui.Signal[s.Color], p ColorPickerProps) {
+// the bound color. ColorPicker and ColorSwatches open theirs with it.
+func ColorPopover(anchor ui.Element, value *ui.Signal[s.Color], p ColorPickerProps) {
 	if p.Disabled {
 		return
 	}
 	tk := theme.TokensOf()
-	open := false
-	overlay.Popover(anchor, &open, overlay.PopoverProps{Placement: overlay.Bottom}, func() {
-		st := &pickerState{value: value, color: color, hsv: ui.NewSignal(toHSV(*value)), original: *value}
+	open := ui.NewSignal(false)
+	overlay.Popover(anchor, open, overlay.PopoverProps{Placement: overlay.Bottom}, func() {
+		original := value.Peek()
+		st := &pickerState{color: value, hsv: ui.NewSignal(toHSV(original)), original: original}
 		colorPanel(tk, st, p)
 	})
 }

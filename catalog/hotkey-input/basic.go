@@ -7,8 +7,8 @@ import (
 )
 
 var (
-	search  = "mod+k"
-	newChat = ""
+	search  = ui.NewSignal("mod+k")
+	newChat = ui.NewSignal("")
 )
 
 func Basic() {
@@ -20,10 +20,10 @@ func Basic() {
 			})
 		}
 		row("Search", func() {
-			field.HotkeyInput(&search, field.HotkeyInputProps{ResetValue: "mod+k", AllowClear: true, Conflicts: []string{"mod+s"}}).Label("Search")
+			field.HotkeyInput(search, field.HotkeyInputProps{ResetValue: "mod+k", AllowClear: true, Conflicts: []string{"mod+s"}}).Label("Search")
 		})
 		row("New chat", func() {
-			field.HotkeyInput(&newChat, field.HotkeyInputProps{Variant: field.InputFilled, AllowClear: true}).Label("New chat")
+			field.HotkeyInput(newChat, field.HotkeyInputProps{Variant: field.InputFilled, AllowClear: true}).Label("New chat")
 		})
 	})
 }

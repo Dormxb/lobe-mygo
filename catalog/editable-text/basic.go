@@ -7,12 +7,12 @@ import (
 )
 
 var (
-	title   = "Weekly planning"
-	editing bool
+	title   = ui.NewSignal("Weekly planning")
+	editing = ui.NewSignal(false)
 )
 
 func Basic() {
 	ui.Column().Style(s.Width(360)).Children(func() {
-		field.EditableText(&title, &editing, field.EditableTextProps{})
+		field.EditableText(title, editing, field.EditableTextProps{})
 	})
 }

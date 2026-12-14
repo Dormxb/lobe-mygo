@@ -28,11 +28,6 @@ type LayoutProps struct {
 	Mobile bool
 }
 
-type layoutState struct {
-	aside    float32
-	expanded bool
-}
-
 // Layout is a documentation site's page: a header over a sidebar, the content and its table of
 // contents, then a footer. The content, table of contents and footer scroll under the header.
 func Layout(p LayoutProps, content func()) ui.Element {
@@ -45,7 +40,7 @@ func Layout(p LayoutProps, content func()) ui.Element {
 	if aside <= 0 {
 		aside = 240
 	}
-	st := layoutState{aside: aside, expanded: true}
+	sidebarWidth, sidebarOpen := ui.NewSignal(aside), ui.NewSignal(true)
 	return root.Children(func() {
 		if p.Header != nil {
 			ui.Column().Style(s.Height(height), s.NoShrink(true), s.ZIndex(2)).Children(func() {
@@ -57,7 +52,7 @@ func Layout(p LayoutProps, content func()) ui.Element {
 		}
 		ui.Row().Style(s.Grow(1), s.Basis(0), s.Align(s.Stretch), s.MinHeight(0)).Children(func() {
 			if !p.Mobile && p.Sidebar != nil {
-				DraggablePanel(&st.aside, &st.expanded, DraggablePanelProps{Placement: Left, MaxSize: p.AsideWidth}, func() {
+				DraggablePanel(sidebarWidth, sidebarOpen, DraggablePanelProps{Placement: Left, MaxSize: p.AsideWidth}, func() {
 					ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(p.Sidebar)
 				})
 			}

@@ -47,36 +47,25 @@ var (
 	seamFade    = ui.Animation{Duration: 160 * time.Millisecond, Ease: motion.EaseOut}
 )
 
-// DraggablePanel shows content in a panel at an edge of its container, *size DIPs wide (or tall at
-// Top and Bottom) while *expanded is true. Dragging the seam on its inner edge resizes it; the
+// DraggablePanel shows content in a panel at an edge of its container, size DIPs wide (or tall at
+// Top and Bottom) while expanded is true. Dragging the seam on its inner edge resizes it; the
 // button on the seam collapses and expands it, and the content keeps its size and slides out with
 // the inner edge.
-func DraggablePanel(size *float32, expanded *bool, p DraggablePanelProps, content func()) ui.Element {
+func DraggablePanel(size *ui.Signal[float32], expanded *ui.Signal[bool], p DraggablePanelProps, content func()) ui.Element {
 	tk := theme.TokensOf()
 	horizontal := p.Placement == Right || p.Placement == Left
 
 	root := ui.Box().Style(s.NoShrink(true), s.AlignSelf(s.Stretch), s.ZIndex(1))
 	drag := new(panelDrag)
-	bodySize := ui.NewSignal(*size)
-	open := ui.NewSignal(*expanded)
 	hovered := ui.NewSignal(false)
 	root.OnHover(hovered.Set)
 	target := func() float32 {
-		if *expanded {
-			return *size
+		if expanded.Get() {
+			return size.Get()
 		}
 		return 0
 	}
-	current := ui.NewAnimated(target(), panelResize)
-	update := func(direct bool) {
-		bodySize.Set(*size)
-		open.Set(*expanded)
-		if direct {
-			current.Jump(target())
-		} else {
-			current.Set(target())
-		}
-	}
+	current := ui.AnimateTo(target, panelResize)
 	if horizontal {
 		root.Style(s.Dynamic(func() s.Attr { return s.Width(current.Get()) }))
 	} else {
@@ -87,13 +76,13 @@ func DraggablePanel(size *float32, expanded *bool, p DraggablePanelProps, conten
 			body := ui.Column().Style(s.Position(s.Absolute))
 			switch p.Placement {
 			case Left:
-				body.Style(s.Right(0), s.Top(0), s.Bottom(0), s.Dynamic(func() s.Attr { return s.Width(bodySize.Get()) }))
+				body.Style(s.Right(0), s.Top(0), s.Bottom(0), s.Dynamic(func() s.Attr { return s.Width(size.Get()) }))
 			case Top:
-				body.Style(s.Bottom(0), s.Left(0), s.Right(0), s.Dynamic(func() s.Attr { return s.Height(bodySize.Get()) }))
+				body.Style(s.Bottom(0), s.Left(0), s.Right(0), s.Dynamic(func() s.Attr { return s.Height(size.Get()) }))
 			case Bottom:
-				body.Style(s.Top(0), s.Left(0), s.Right(0), s.Dynamic(func() s.Attr { return s.Height(bodySize.Get()) }))
+				body.Style(s.Top(0), s.Left(0), s.Right(0), s.Dynamic(func() s.Attr { return s.Height(size.Get()) }))
 			default:
-				body.Style(s.Left(0), s.Top(0), s.Bottom(0), s.Dynamic(func() s.Attr { return s.Width(bodySize.Get()) }))
+				body.Style(s.Left(0), s.Top(0), s.Bottom(0), s.Dynamic(func() s.Attr { return s.Width(size.Get()) }))
 			}
 			body.Children(content)
 		})
@@ -110,8 +99,9 @@ func DraggablePanel(size *float32, expanded *bool, p DraggablePanelProps, conten
 		trackPointer(handle, func(dx, dy float32, held bool) {
 			resize(dx, dy, held, size, expanded, drag, p)
 			pressing.Set(held)
-			update(held)
-			if !held {
+			if held {
+				current.Jump(ui.Untrack(target))
+			} else {
 				root.SetChanged()
 			}
 		})
@@ -132,9 +122,8 @@ func DraggablePanel(size *float32, expanded *bool, p DraggablePanelProps, conten
 		edge(ui.Box().Style(s.Position(s.Absolute)).IgnoreInput(true), p.Placement, 0, 1).Style(s.Background(seam.Get))
 
 		if !p.NoToggle {
-			panelToggle(tk, open, hovered, p.Placement, func() {
-				*expanded = !*expanded
-				update(false)
+			panelToggle(tk, expanded, hovered, p.Placement, func() {
+				expanded.Set(!expanded.Peek())
 				root.SetChanged()
 			})
 		}
@@ -169,9 +158,10 @@ func trackPointer(el ui.Element, change func(dx, dy float32, held bool)) {
 	})
 }
 
-func resize(dx, dy float32, held bool, size *float32, expanded *bool, d *panelDrag, p DraggablePanelProps) {
+func resize(dx, dy float32, held bool, size *ui.Signal[float32], expanded *ui.Signal[bool], d *panelDrag, p DraggablePanelProps) {
 	if held && !d.pressing {
-		d.pressing, d.start, d.raw = true, *size, *size
+		d.pressing, d.start = true, size.Peek()
+		d.raw = d.start
 	}
 	if held {
 		switch p.Placement {
@@ -184,15 +174,17 @@ func resize(dx, dy float32, held bool, size *float32, expanded *bool, d *panelDr
 		case Top:
 			d.raw += dy
 		}
-		*size = max(d.raw, p.MinSize)
+		next := max(d.raw, p.MinSize)
 		if p.MaxSize > 0 {
-			*size = min(*size, p.MaxSize)
+			next = min(next, p.MaxSize)
 		}
+		size.Set(next)
 	}
 	if !held && d.pressing {
 		d.pressing = false
 		if p.CollapseThreshold > 0 && d.raw <= p.CollapseThreshold {
-			*expanded, *size = false, d.start
+			expanded.Set(false)
+			size.Set(d.start)
 		}
 	}
 }
@@ -211,11 +203,12 @@ func edge(e ui.Element, placement Placement, offset, thickness float32) ui.Eleme
 
 func panelToggle(tk *theme.Tokens, open, parentHover *ui.Signal[bool], placement Placement, toggle func()) {
 	buttonHover := ui.NewSignal(false)
+	collapseLabel, expandLabel := l10n.Text("panelCollapse"), l10n.Text("panelExpand")
 	label := func() string {
 		if open.Get() {
-			return l10n.Text("panelCollapse")
+			return collapseLabel
 		}
-		return l10n.Text("panelExpand")
+		return expandLabel
 	}
 	offset := func() s.Length {
 		if open.Get() {

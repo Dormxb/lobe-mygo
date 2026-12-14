@@ -25,8 +25,8 @@ var steps = []string{
 func Basic() {
 	tk := theme.TokensOf()
 	root := ui.Column().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Right(0), style.Bottom(0), style.Padding(24), style.Gap(16))
-	corner, draft := 0, ""
-	placement := ui.NewSignal(placements[corner])
+	corner, draft := ui.NewSignal(0), ui.NewSignal("")
+	placement := ui.NewSignal(placements[corner.Peek()])
 	open := ui.NewSignal(true)
 	root.Children(func() {
 		ui.Text("Task detail workspace").Style(style.FontSize(18), style.FontWeight(700))
@@ -35,9 +35,9 @@ func Basic() {
 			action.Button("Open run panel", action.ButtonProps{Variant: action.Primary}).OnClick(func() {
 				open.Set(true)
 			})
-			action.Segmented(&corner, []string{"Bottom right", "Bottom left", "Top right", "Top left"}, action.SegmentedProps{}).
+			action.Segmented(corner, []string{"Bottom right", "Bottom left", "Top right", "Top left"}, action.SegmentedProps{}).
 				OnChange(func() {
-					placement.Set(placements[corner])
+					placement.Set(placements[corner.Peek()])
 					open.Set(true)
 				})
 		})
@@ -52,7 +52,7 @@ func Basic() {
 			},
 			Footer: func() {
 				ui.Box().Style(style.Grow(1)).Children(func() {
-					field.Input(&draft, field.InputProps{Placeholder: "Ask a follow-up"})
+					field.Input(draft, field.InputProps{Placeholder: "Ask a follow-up"})
 				})
 				action.Button("Send", action.ButtonProps{Variant: action.Primary})
 			},

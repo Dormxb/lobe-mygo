@@ -30,9 +30,9 @@ type ColorSwatchesProps struct {
 	Alpha bool
 }
 
-// ColorSwatches chooses one of p.Colors into *value from a row of swatches; the chosen one shows a
+// ColorSwatches chooses one of p.Colors into the bound value from a row of swatches; the chosen one shows a
 // check. The arrows move among them.
-func ColorSwatches(value *s.Color, p ColorSwatchesProps) ui.Element {
+func ColorSwatches(value *ui.Signal[s.Color], p ColorSwatchesProps) ui.Element {
 	tk := theme.TokensOf()
 	size := p.Size
 	if size <= 0 {
@@ -42,15 +42,14 @@ func ColorSwatches(value *s.Color, p ColorSwatchesProps) ui.Element {
 	if p.Square {
 		radius = tk.BorderRadius
 	}
-	current := ui.NewSignal(*value)
 	return ui.RadioGroup(func() {
 		for i, sw := range p.Colors {
-			b := ui.RadioBase(current, sw.Color).OnChange(func() { *value = current.Peek() }).Key(i).Style(s.Width(size), s.Height(size), s.Radius(radius), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true), s.Cursor(s.CursorPointer)).Style(checkboxTransition)
+			b := ui.RadioBase(value, sw.Color).Key(i).Style(s.Width(size), s.Height(size), s.Radius(radius), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true), s.Cursor(s.CursorPointer)).Style(checkboxTransition)
 			if sw.Title != "" {
 				b.Label(sw.Title)
 				overlay.Tooltip(b, sw.Title, overlay.TooltipProps{})
 			}
-			chosen := func() bool { return current.Get() == sw.Color }
+			chosen := func() bool { return value.Get() == sw.Color }
 			hovered := ui.NewSignal(false)
 			b.OnHover(hovered.Set)
 
@@ -80,18 +79,18 @@ func ColorSwatches(value *s.Color, p ColorSwatchesProps) ui.Element {
 			})
 		}
 		if p.EnableColorPicker {
-			customPicker(tk, value, current, p, size, radius)
+			customPicker(tk, value, p, size, radius)
 		}
 	}).Style(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6))
 }
 
-func customPicker(tk *theme.Tokens, value *s.Color, current *ui.Signal[s.Color], p ColorSwatchesProps, size, radius float32) {
+func customPicker(tk *theme.Tokens, value *ui.Signal[s.Color], p ColorSwatchesProps, size, radius float32) {
 	presets := make([]s.Color, len(p.Colors))
 	for i, sw := range p.Colors {
 		presets[i] = sw.Color
 	}
 	custom := func() bool {
-		col := current.Get()
+		col := value.Get()
 		if col == (s.Color{}) {
 			return false
 		}
@@ -107,14 +106,14 @@ func customPicker(tk *theme.Tokens, value *s.Color, current *ui.Signal[s.Color],
 	ui.Box().Style(s.Width(1), s.Height(size*0.75), s.Margin(0, 2), s.AlignSelf(s.Center), s.Background(tk.FillSecondary))
 	ui.Show(custom, func() {
 		hovered := ui.NewSignal(false)
-		chip := ui.ButtonBase().Key("custom").Label(func() string { return formatHex(current.Get()) }).
+		chip := ui.ButtonBase().Key("custom").Label(func() string { return formatHex(value.Get()) }).
 			Style(s.Width(size), s.Height(size), s.Radius(radius), s.Overflow(s.Clip), s.Align(s.Center),
 				s.Justify(s.Center), s.NoShrink(true), s.Cursor(s.CursorPointer),
 				s.Shadow(s.BoxShadow{Spread: 1, Color: tk.Fill, Inset: true}),
 				s.Hover(s.Shadow(s.BoxShadow{Spread: 2, Color: tk.Text}))).
 			OnHover(hovered.Set)
 		chip.Children(func() {
-			colorTile(tk, current.Get)
+			colorTile(tk, value.Get)
 			ui.Row().Style(s.Position(s.Absolute), s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).
 				IgnoreInput(true).Children(func() {
 				ui.Icon(func() *ui.SVG {
@@ -122,17 +121,17 @@ func customPicker(tk *theme.Tokens, value *s.Color, current *ui.Signal[s.Color],
 						return lucide.Pencil()
 					}
 					return lucide.Check()
-				}).Style(s.FontSize(14), s.TextColor(func() s.Color { return checkColor(current.Get(), tk) }))
+				}).Style(s.FontSize(14), s.TextColor(func() s.Color { return checkColor(value.Get(), tk) }))
 			})
 		})
-		colorPopover(chip, value, current, picker)
+		ColorPopover(chip, value, picker)
 	})
 	title := l10n.Text("colorCustom")
 	add := ui.ButtonBase().Key("add").Label(title).Style(s.Width(size), s.Height(size), s.Radius(radius), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true), s.Cursor(s.CursorPointer), s.TextColor(s.RGB(255, 255, 255)), s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 1, Color: tk.FillSecondary, Inset: true}), ui.GradientFill(ui.ConicGradient{Stops: hueTurn}))
 	add.Style(s.Hover(s.Shadow(s.BoxShadow{Spread: 2, Color: tk.Text})))
 	overlay.Tooltip(add, title, overlay.TooltipProps{})
 	add.Children(func() { ui.Icon(lucide.Plus()).Style(s.FontSize(12)) })
-	colorPopover(add, value, current, picker)
+	ColorPopover(add, value, picker)
 }
 
 var hueTurn = []ui.GradientStop{

@@ -97,8 +97,8 @@ func ActionIconGroup(p ActionIconGroupProps) ui.Element {
 			}
 		}
 		if len(p.Menu) > 0 {
-			open := false
-			overlay.DropdownMenu(&open, overlay.DropdownMenuProps{Items: p.Menu, OnChoose: p.OnChoose}, func(t ui.Element) {
+			open := ui.NewSignal(false)
+			overlay.DropdownMenu(open, overlay.DropdownMenuProps{Items: p.Menu, OnChoose: p.OnChoose}, func(t ui.Element) {
 				StyleActionIcon(t.Disabled(p.Disabled), lucide.Ellipsis(), ActionIconProps{Size: p.Size, Title: l10n.Text("more")})
 			})
 		}

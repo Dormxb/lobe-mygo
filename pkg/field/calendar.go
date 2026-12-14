@@ -40,26 +40,37 @@ const (
 	calendarBody  = calendarWidth - 24
 )
 
-// Calendar chooses a day into *value from a month of days, with buttons that turn the months and
-// years and views to choose a month and a year. The arrows, Page Up and Page Down move between
-// days while a day has the focus, and Enter chooses one.
-func Calendar(value *time.Time, p CalendarProps) ui.Element {
+// Calendar chooses a day into the bound value. Buttons turn the months and years and open views
+// for choosing a month or year. The arrows, Page Up and Page Down move between days while a day
+// has the focus, and Enter chooses one.
+func Calendar(value *ui.Signal[time.Time], p CalendarProps) ui.Element {
 	return calendar(value, p, nil)
 }
 
-func calendar(value *time.Time, p CalendarProps, onChoose func()) ui.Element {
+func calendar(value *ui.Signal[time.Time], p CalendarProps, onChoose func()) ui.Element {
 	c := ui.Current()
 	tk := theme.TokensOf()
 	root := ui.Column().Style(s.Width(calendarWidth), s.TextColor(tk.Text), s.NoShrink(true))
 	today := dateOf(c.Now())
-	at := today
-	if !value.IsZero() {
-		at = dateOf(*value)
+	calendarDate := func(date time.Time) time.Time {
+		if date.IsZero() {
+			return today
+		}
+		return dateOf(date)
 	}
+	at := calendarDate(value.Peek())
 	st := &calendarState{view: monthOf(at), cursor: at, changed: ui.NewSignal(0)}
+	ui.Watch(value.Get, func(date, prev time.Time) {
+		if date == prev {
+			return
+		}
+		st.cursor = calendarDate(date)
+		st.view = monthOf(st.cursor)
+		st.refresh()
+	})
 	disabled := func(d time.Time) bool { return p.DisabledDate != nil && p.DisabledDate(d) }
 	choose := func(d time.Time) {
-		*value = d
+		value.Set(d)
 		st.cursor, st.view = d, monthOf(d)
 		st.refresh()
 		if onChoose != nil {
@@ -95,7 +106,7 @@ func calendar(value *time.Time, p CalendarProps, onChoose func()) ui.Element {
 						st.refresh()
 					})
 				default:
-					dayGrid(tk, value, st, p, today, disabled, choose)
+					dayGrid(tk, value.Peek(), st, p, today, disabled, choose)
 				}
 			})
 			if !p.NoToday && st.mode == modeDate {
@@ -189,7 +200,7 @@ func viewButton(tk *theme.Tokens, text string, do func()) {
 	b.Children(func() { ui.Text(text) })
 }
 
-func dayGrid(tk *theme.Tokens, value *time.Time, st *calendarState, p CalendarProps, today time.Time, disabled func(time.Time) bool, choose func(time.Time)) {
+func dayGrid(tk *theme.Tokens, selected time.Time, st *calendarState, p CalendarProps, today time.Time, disabled func(time.Time) bool, choose func(time.Time)) {
 	cell := float32(calendarBody) / 7
 	start := st.view.AddDate(0, 0, -int((st.view.Weekday()-p.WeekStart+7)%7))
 	grid := ui.Column()
@@ -224,7 +235,7 @@ func dayGrid(tk *theme.Tokens, value *time.Time, st *calendarState, p CalendarPr
 			ui.Row().Key(w).Children(func() {
 				for i := range 7 {
 					d := start.AddDate(0, 0, w*7+i)
-					dayCell(tk, d, cell, st, value, today, disabled(d), choose)
+					dayCell(tk, d, cell, st, selected, today, disabled(d), choose)
 				}
 			})
 		}
@@ -232,10 +243,10 @@ func dayGrid(tk *theme.Tokens, value *time.Time, st *calendarState, p CalendarPr
 	st.moved = false
 }
 
-func dayCell(tk *theme.Tokens, d time.Time, width float32, st *calendarState, value *time.Time, today time.Time, off bool, choose func(time.Time)) {
+func dayCell(tk *theme.Tokens, d time.Time, width float32, st *calendarState, selected, today time.Time, off bool, choose func(time.Time)) {
 	b := ui.ButtonBase().Key(d).Label(d.Format("2006-01-02")).Style(s.Width(width), s.Height(36), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).FocusRing(false)
 	inView := d.Month() == st.view.Month()
-	chosen := !value.IsZero() && sameDay(d, *value)
+	chosen := !selected.IsZero() && sameDay(d, selected)
 	if off {
 		b.Disabled(true).Style(s.Cursor(s.CursorNotAllowed))
 	}

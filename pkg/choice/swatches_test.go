@@ -12,11 +12,11 @@ import (
 
 func TestColorSwatchesChoose(t *testing.T) {
 	red, blue := s.Hex("#f5222d"), s.Hex("#1677ff")
-	v := red
+	v := ui.NewSignal(red)
 	tt := ui.NewTester(func() {
 		theme.Apply()
 		ui.Column().Style(s.Padding(20)).Children(func() {
-			ColorSwatches(&v, ColorSwatchesProps{Colors: []ColorSwatch{{Color: red, Title: "Red"}, {Color: blue, Title: "Blue"}}})
+			ColorSwatches(v, ColorSwatchesProps{Colors: []ColorSwatch{{Color: red, Title: "Red"}, {Color: blue, Title: "Blue"}}})
 		})
 	}, 300, 100)
 	info, ok := tt.AccessByRole(ui.RoleRadio, "Blue")
@@ -33,8 +33,8 @@ func TestColorSwatchesChoose(t *testing.T) {
 	tt.ClickAt(ui.Point{X: b.X + 12, Y: b.Y + 12})
 	tt.Advance(time.Second)
 	tt.Frame()
-	if v != blue {
-		t.Errorf("value %+v after clicking Blue", v)
+	if v.Peek() != blue {
+		t.Errorf("value %+v after clicking Blue", v.Peek())
 	}
 	if info, _ := tt.AccessByRole(ui.RoleRadio, "Blue"); !info.Checked {
 		t.Error("Blue not checked")
@@ -43,11 +43,11 @@ func TestColorSwatchesChoose(t *testing.T) {
 
 func TestColorSwatchesCheckIsCentered(t *testing.T) {
 	blue := s.Hex("#1677ff")
-	v := blue
+	v := ui.NewSignal(blue)
 	tt := ui.NewTester(func() {
 		theme.Apply()
 		ui.Column().Style(s.Padding(20)).Children(func() {
-			ColorSwatches(&v, ColorSwatchesProps{Colors: []ColorSwatch{{Color: blue, Title: "Blue"}}, Size: 32})
+			ColorSwatches(v, ColorSwatchesProps{Colors: []ColorSwatch{{Color: blue, Title: "Blue"}}, Size: 32})
 		})
 	}, 300, 100)
 	info, _ := tt.AccessByRole(ui.RoleRadio, "Blue")

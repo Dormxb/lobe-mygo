@@ -15,8 +15,8 @@ func Placement() {
 	ui.Row().Style(style.Gap(12)).Children(func() {
 		for _, s := range sides {
 			b := action.Button(s.label, action.ButtonProps{}).Key(s.label)
-			open := false
-			overlay.Popover(b, &open, overlay.PopoverProps{Placement: s.placement}, func() {
+			open := ui.NewSignal(false)
+			overlay.Popover(b, open, overlay.PopoverProps{Placement: s.placement}, func() {
 				ui.Text("Opens on the " + s.label)
 			})
 		}

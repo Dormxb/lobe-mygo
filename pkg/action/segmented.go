@@ -29,14 +29,14 @@ type SegmentedProps struct {
 	Glass bool
 }
 
-type segmentedMatch struct{ selected *int }
+type segmentedMatch struct{ selected *ui.Signal[int] }
 
 var segmentPress = ui.Animate(&ui.Transition{
 	Animation: ui.Animation{Duration: 120 * time.Millisecond, Ease: motion.EaseOut},
 	Pose:      true, Colors: true,
 })
 
-func Segmented(selected *int, options []string, p SegmentedProps) ui.Element {
+func Segmented(selected *ui.Signal[int], options []string, p SegmentedProps) ui.Element {
 	tk := theme.TokensOf()
 	height, padding, fontSize := float32(32), float32(12), float32(13)
 	switch p.Size {
@@ -46,16 +46,9 @@ func Segmented(selected *int, options []string, p SegmentedProps) ui.Element {
 		height, padding, fontSize = 36, 16, 14
 	}
 
-	active := ui.NewSignal(*selected)
 	indicator := tk.BgElevated
-	parts := ui.SegmentedBase(active)
+	parts := ui.SegmentedBase(selected)
 	track := parts.Group.Style(s.Padding(3), s.Gap(4), s.Radius(tk.BorderRadiusLG), s.BorderWidth(1))
-	ui.Watch(active.Get, func(i, _ int) {
-		if i != *selected {
-			*selected = i
-			track.SetChanged()
-		}
-	})
 	if p.Variant == SegmentedOutlined {
 		track.Style(s.BorderColor(tk.BorderSecondary))
 		indicator = tk.FillSecondary
@@ -82,7 +75,7 @@ func Segmented(selected *int, options []string, p SegmentedProps) ui.Element {
 				seg.Style(s.Grow(1), s.Basis(0))
 			}
 			seg.Children(func() {
-				ui.Show(func() bool { return active.Get() == i }, func() {
+				ui.Show(func() bool { return selected.Get() == i }, func() {
 					ui.Box().Style(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
 						s.Radius(tk.BorderRadius), s.Background(indicator), s.ZIndex(-1), slide)
 				})

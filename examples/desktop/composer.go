@@ -28,18 +28,18 @@ func card(tk *theme.Tokens) {
 	if tk.Dark {
 		edge = tk.FillSecondary
 	}
-	empty := ui.NewSignal(strings.TrimSpace(state.draft) == "")
+	empty := func() bool { return strings.TrimSpace(state.draft.Get()) == "" }
 	ui.Column().Style(s.Radius(20), s.BorderWidth(1), s.BorderColor(edge), s.Background(tk.BgElevated), s.ZIndex(1), s.Shadow(s.BoxShadow{X: 0, Y: 1, Blur: 2, Spread: 0, Color: s.RGBA(0, 0, 0, 0.03)}, s.BoxShadow{X: 0, Y: 12, Blur: 32, Spread: 0, Color: s.RGBA(0, 0, 0, 0.04)})).
 		Children(func() {
 			// The borderless text area keeps a transparent 1 DIP border; the margin cancels it so the text
 			// sits at lobe-chat's 12 DIP editor padding.
 			ui.Box().Style(s.MinHeight(108), s.Margin(-1, -1, 0, -1)).Children(func() {
-				field.TextArea(&state.draft, field.TextAreaProps{
+				field.TextArea(state.draft, field.TextAreaProps{
 					Variant:     field.InputBorderless,
 					Placeholder: tr().ComposerPlaceholder(),
 					MinRows:     4,
 					MaxRows:     12,
-				}).Label(tr().ComposerPlaceholder()).Style(s.Padding(0)).Style(s.FontSize(14)).Style(s.LineHeight(1.4)).Style(s.LetterSpacing(0.28)).OnChange(func() { empty.Set(strings.TrimSpace(state.draft) == "") })
+				}).Label(tr().ComposerPlaceholder()).Style(s.Padding(0)).Style(s.FontSize(14)).Style(s.LineHeight(1.4)).Style(s.LetterSpacing(0.28))
 			})
 			ui.Row().Style(s.Padding(4, 8, 8, 8), s.Gap(4), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 				ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {
@@ -54,17 +54,15 @@ func card(tk *theme.Tokens) {
 		})
 }
 
-func chipLook(t ui.Element, tk *theme.Tokens, open bool, height, radius float32) {
+func chipLook(t ui.Element, tk *theme.Tokens, open func() bool, height, radius float32) {
 	t.Style(s.Direction(s.Horizontal)).Style(s.Height(height)).Style(s.Padding(0, 8)).Style(s.Gap(6)).Style(s.Align(s.Center)).Style(s.Radius(radius)).Style(s.FontSize(12)).
 		Style(s.TextColor(tk.TextSecondary)).Style(s.Cursor(s.CursorPointer))
 	t.Style(s.Hover(s.Background(tk.FillSecondary), s.TextColor(tk.Text)))
-	if open {
-		t.Style(s.Background(tk.FillSecondary), s.TextColor(tk.Text))
-	}
+	t.Style(s.When(open, s.Background(tk.FillSecondary), s.TextColor(tk.Text)))
 }
 
 func modeSelect(tk *theme.Tokens) {
-	open := &state.modeOpen
+	open := state.modeOpen
 	m := tr()
 	modes := []overlay.MenuItem{
 		{Key: "agent", Label: m.ComposerModeAgent(), Icon: lucide.Infinity()},
@@ -75,7 +73,7 @@ func modeSelect(tk *theme.Tokens) {
 		current = modes[1]
 	}
 	overlay.DropdownMenu(open, overlay.DropdownMenuProps{Items: modes, OnChoose: func(key string) { state.mode = key; state.update() }}, func(t ui.Element) {
-		chipLook(t.Label(m.ComposerMode()), tk, *open, 32, tk.BorderRadius)
+		chipLook(t.Label(m.ComposerMode()), tk, open.Get, 32, tk.BorderRadius)
 		t.Children(func() {
 			ui.Icon(current.Icon).Style(s.FontSize(14))
 			ui.Text(current.Label)
@@ -91,12 +89,14 @@ func plusButton(tk *theme.Tokens) {
 }
 
 func modelChip(tk *theme.Tokens) {
-	open := &state.modelOpen
+	open := state.modelOpen
 	overlay.DropdownMenu(open, overlay.DropdownMenuProps{Items: modelChoices, OnChoose: func(key string) { state.model = key; state.update() }}, func(t ui.Element) {
-		chipLook(t.Label(tr().ComposerModel()), tk, *open, 28, tk.BorderRadiusSM)
-		effort := tk.TextTertiary
-		if *open {
-			effort = tk.TextSecondary
+		chipLook(t.Label(tr().ComposerModel()), tk, open.Get, 28, tk.BorderRadiusSM)
+		effort := func() s.Color {
+			if open.Get() {
+				return tk.TextSecondary
+			}
+			return tk.TextTertiary
 		}
 		t.Children(func() {
 			ui.Text(state.model).Style(s.MaxWidth(200), s.SingleLine(true))
@@ -106,7 +106,7 @@ func modelChip(tk *theme.Tokens) {
 	})
 }
 
-func sendButton(tk *theme.Tokens, empty *ui.Signal[bool]) {
+func sendButton(tk *theme.Tokens, empty func() bool) {
 	b := ui.ButtonBase().Label(tr().ComposerSend()).Disabled(empty).Style(
 		s.Width(32), s.Height(32), s.Radius(16), s.Align(s.Center), s.Justify(s.Center),
 		s.Background(tk.Primary), s.TextColor(tk.BgLayout), s.Cursor(s.CursorPointer),
@@ -114,8 +114,7 @@ func sendButton(tk *theme.Tokens, empty *ui.Signal[bool]) {
 	)
 	b.Children(func() { ui.Icon(sendGlyph).Style(s.FontSize(13)) })
 	b.OnClick(func() {
-		feedback.ShowToast(feedback.ToastProps{Title: tr().ComposerSent(), Description: state.draft, Type: feedback.ToastSuccess})
-		state.draft = ""
-		state.update()
+		feedback.ShowToast(feedback.ToastProps{Title: tr().ComposerSent(), Description: state.draft.Peek(), Type: feedback.ToastSuccess})
+		state.draft.Set("")
 	})
 }

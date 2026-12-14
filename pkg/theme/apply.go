@@ -70,8 +70,17 @@ func Apply() { defaults.Apply() }
 // take: those of the Config that made it, or Lobe UI's light or dark tokens
 // for any other theme.
 func TokensOf() *Tokens {
-	c := ui.Current()
-	th := c.Theme()
+	return tokensFor(ui.Current().Theme())
+}
+
+// TokenReader returns a function for using Lobe's tokens in reactive properties.
+// It follows changes to the theme of the current window.
+func TokenReader() func() *Tokens {
+	c := *ui.Current()
+	return ui.NewMemo(func() *Tokens { return tokensFor(c.Theme()) }).Get
+}
+
+func tokensFor(th *ui.Theme) *Tokens {
 	if tk, ok := configs.Load(th); ok {
 		t := *tk.(*Tokens)
 		return &t

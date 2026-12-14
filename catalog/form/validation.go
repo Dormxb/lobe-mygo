@@ -32,7 +32,6 @@ func checkSlug(ctx context.Context, v any) string {
 
 func Validation() {
 	f := accountForm
-	invalid := func(name string) bool { return f.Error(name) != "" }
 	ui.Column().Style(s.Width(480)).Children(func() {
 		form.View(f, form.Props[Account]{Layout: form.Vertical}, func() {
 			form.Group(f, form.GroupProps{Title: "Create account"}, func() {
@@ -43,7 +42,7 @@ func Validation() {
 						}
 						return ""
 					}}, func() {
-					field.Input(&f.Values.Email, field.InputProps{Placeholder: "you@example.com", Invalid: invalid("email")}).OnChange(func() { f.FieldChanged("email") })
+					field.Input(form.BindValue(f, "email", &f.Values.Email), field.InputProps{Placeholder: "you@example.com", InvalidReader: f.Invalid("email")})
 				})
 				form.Field(f, form.FieldProps{Name: "slug", Label: "Slug", Desc: "Checked against taken names as you type", Value: func() any { return f.Values.Slug },
 					ValidateOn: form.ValidateChange, ValidateAsync: checkSlug, ValidateDebounce: 300 * time.Millisecond}, func() {
@@ -51,7 +50,7 @@ func Validation() {
 					if f.Validating("slug") {
 						suffix = "Checking…"
 					}
-					field.Input(&f.Values.Slug, field.InputProps{Placeholder: `try "admin"`, Invalid: invalid("slug")}).OnChange(func() { f.FieldChanged("slug") })
+					field.Input(form.BindValue(f, "slug", &f.Values.Slug), field.InputProps{Placeholder: `try "admin"`, InvalidReader: f.Invalid("slug")})
 					if suffix != "" {
 						ui.Text(suffix).Style(s.FontSize(12))
 					}
@@ -63,7 +62,7 @@ func Validation() {
 						}
 						return ""
 					}}, func() {
-					field.InputPassword(&f.Values.Password, field.InputProps{Invalid: invalid("password")}).OnChange(func() { f.FieldChanged("password") })
+					field.InputPassword(form.BindValue(f, "password", &f.Values.Password), field.InputProps{InvalidReader: f.Invalid("password")})
 				})
 				form.Field(f, form.FieldProps{Name: "confirm", Label: "Confirm password", Required: true, Value: func() any { return f.Values.Confirm }, Deps: []string{"password"},
 					Validate: func() string {
@@ -72,7 +71,7 @@ func Validation() {
 						}
 						return ""
 					}}, func() {
-					field.InputPassword(&f.Values.Confirm, field.InputProps{Invalid: invalid("confirm")}).OnChange(func() { f.FieldChanged("confirm") })
+					field.InputPassword(form.BindValue(f, "confirm", &f.Values.Confirm), field.InputProps{InvalidReader: f.Invalid("confirm")})
 				})
 			})
 			form.SubmitFooter(f, form.SubmitFooterProps{Texts: form.FooterTexts{Submit: "Create account"}})

@@ -8,7 +8,12 @@ import (
 )
 
 var (
-	views = [][]string{{"list"}, {"list"}, {"list"}, {"list"}}
+	views = []*ui.Signal[[]string]{
+		ui.NewSignalFunc([]string{"list"}, nil),
+		ui.NewSignalFunc([]string{"list"}, nil),
+		ui.NewSignalFunc([]string{"list"}, nil),
+		ui.NewSignalFunc([]string{"list"}, nil),
+	}
 	items = []choice.ToggleItem{{Value: "list", Label: "List"}, {Value: "board", Label: "Board"}, {Value: "calendar", Label: "Calendar"}}
 )
 
@@ -18,7 +23,7 @@ func Variants() {
 			variant choice.ToggleGroupVariant
 			size    theme.Size
 		}{{choice.ToggleOutlined, theme.Middle}, {choice.ToggleBorderless, theme.Middle}, {choice.ToggleSegmented, theme.Middle}, {choice.ToggleOutlined, theme.Small}} {
-			choice.ToggleGroup(&views[i], choice.ToggleGroupProps{Items: items, Variant: v.variant, Size: v.size}).Key(i)
+			choice.ToggleGroup(views[i], choice.ToggleGroupProps{Items: items, Variant: v.variant, Size: v.size}).Key(i)
 		}
 	})
 }

@@ -19,11 +19,11 @@ var fileItems = []overlay.MenuItem{
 }
 
 func Basic() {
-	var menuOpen bool
+	var menuOpen = ui.NewSignal(false)
 	lastPick := ui.NewSignal("nothing yet")
 	tk := theme.TokensOf()
 	ui.Column().Style(s.Gap(12), s.Align(s.Center)).Children(func() {
-		overlay.DropdownMenu(&menuOpen, overlay.DropdownMenuProps{Items: fileItems, OnChoose: lastPick.Set}, func(t ui.Element) {
+		overlay.DropdownMenu(menuOpen, overlay.DropdownMenuProps{Items: fileItems, OnChoose: lastPick.Set}, func(t ui.Element) {
 			action.StyleButton(t, "Actions", action.ButtonProps{}).Children(func() {
 				ui.Icon(lucide.ChevronDown()).Style(s.FontSize(14), s.TextColor(tk.TextTertiary))
 			})

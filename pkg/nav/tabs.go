@@ -38,17 +38,17 @@ type TabsProps struct {
 	Vertical bool
 }
 
-type tabsMatch struct{ selected *int }
+type tabsMatch struct{ selected *ui.Signal[int] }
 
 var (
 	tabSlide = 240 * time.Millisecond
 	tabPress = ui.Animation{Duration: 120 * time.Millisecond, Ease: motion.EaseOut}
 )
 
-// Tabs shows p.Items as tabs of which *selected is the chosen one, with an indicator that slides to
+// Tabs shows p.Items as tabs with selected holding the chosen index, with an indicator that slides to
 // the tab chosen, and the chosen tab's panel below them, or beside them when Vertical. panel builds
 // the content of tab i; nil shows the tabs alone.
-func Tabs(selected *int, p TabsProps, panel func(i int)) ui.Element {
+func Tabs(selected *ui.Signal[int], p TabsProps, panel func(i int)) ui.Element {
 	tk := theme.TokensOf()
 	height, padding, fontSize := float32(32), float32(12), float32(13)
 	switch p.Size {
@@ -64,14 +64,12 @@ func Tabs(selected *int, p TabsProps, panel func(i int)) ui.Element {
 	} else {
 		root = ui.Column().Style(s.AlignSelf(s.Stretch))
 	}
-	active := ui.NewSignal(*selected)
-	ui.Watch(active.Get, func(i, _ int) { *selected = i })
 	slide := ui.Animate(&ui.Transition{
 		Animation: ui.Animation{Duration: tabSlide, Ease: motion.EaseOut},
 		Match:     tabsMatch{selected}, Position: true, Size: true,
 	})
 	root.Children(func() {
-		tabs := ui.TabsBase(active)
+		tabs := ui.TabsBase(selected)
 		list := tabs.List.Style(s.Gap(2))
 		if p.Vertical {
 			list.Style(s.Direction(s.Vertical)).Style(s.Align(s.Stretch))
@@ -111,7 +109,7 @@ func Tabs(selected *int, p TabsProps, panel func(i int)) ui.Element {
 						s.Hover(s.TextColor(tk.Text)), s.Pressed(s.Scale(0.98)), s.Cursor(s.CursorPointer))
 				}
 				tab.Children(func() {
-					ui.Show(func() bool { return i == active.Get() }, func() {
+					ui.Show(func() bool { return i == selected.Get() }, func() {
 						tabIndicator(tk, p.Variant, p.Vertical, slide)
 					})
 					if it.Icon != nil {
@@ -122,7 +120,7 @@ func Tabs(selected *int, p TabsProps, panel func(i int)) ui.Element {
 			}
 		})
 		if panel != nil {
-			ui.DynamicOn(active.Get, func(i int) {
+			ui.DynamicOn(selected.Get, func(i int) {
 				if i < 0 || i >= len(p.Items) {
 					return
 				}

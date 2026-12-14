@@ -17,29 +17,26 @@ type task struct {
 func Basic() {
 	tk := theme.TokensOf()
 	root := ui.Column().Style(s.Width(360), s.Gap(16))
-	tasks := []task{
+	tasks := ui.NewSignalFunc([]task{
 		{"1", "Write the release notes"},
 		{"2", "Review the open pull requests"},
 		{"3", "Update the design tokens"},
 		{"4", "Record the demo video"},
-	}
-	variant := 0
-	appearance := ui.NewSignal(layout.SortableBorderless)
-	order := ui.NewSignal(taskOrder(tasks))
+	}, nil)
+	variant := ui.NewSignal(0)
 	root.Children(func() {
 		ui.Row().Children(func() {
-			action.Segmented(&variant, []string{"Borderless", "Filled", "Outlined"}, action.SegmentedProps{}).
-				OnChange(func() { appearance.Set(layout.SortableVariant(variant)) })
+			action.Segmented(variant, []string{"Borderless", "Filled", "Outlined"}, action.SegmentedProps{})
 		})
-		ui.DynamicOn(appearance.Get, func(v layout.SortableVariant) {
-			layout.SortableList(&tasks, func(t task) string { return t.id },
-				layout.SortableListProps{Gap: 4, Variant: v},
+		ui.DynamicOn(variant.Get, func(v int) {
+			layout.SortableList(tasks, func(t task) string { return t.id },
+				layout.SortableListProps{Gap: 4, Variant: layout.SortableVariant(v)},
 				func(t task, handle func()) {
 					handle()
 					ui.Text(t.name).Style(s.Grow(1), s.SingleLine(true))
-				}).OnChange(func() { order.Set(taskOrder(tasks)) })
+				})
 		})
-		ui.Textf("Order: %s", order).Style(s.FontSize(12), s.TextColor(tk.TextTertiary))
+		ui.Text(func() string { return "Order: " + taskOrder(tasks.Get()) }).Style(s.FontSize(12), s.TextColor(tk.TextTertiary))
 	})
 }
 

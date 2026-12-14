@@ -34,17 +34,15 @@ type AutoCompleteProps struct {
 }
 
 // AutoComplete is an Input that suggests p.Options below it as the user types, matching what was
-// typed, and writes the one chosen into *value. It returns the text input.
-func AutoComplete(value *string, p AutoCompleteProps) ui.Element {
+// typed, and writes the one chosen into the bound value. It returns the text input.
+func AutoComplete(value *ui.Signal[string], p AutoCompleteProps) ui.Element {
 	tk := theme.TokensOf()
 	root := fieldRow(tk, p.Size).Style(s.Gap(8))
-	draft := ui.NewSignal(*value)
 	var input ui.Element
 	root.Children(func() {
-		affix(tk, p.Prefix)
-		cb := ui.ComboboxBase(draft)
+		affix(p.Prefix)
+		cb := ui.ComboboxBase(value)
 		input = cb.Input.Placeholder(p.Placeholder).Style(s.Grow(1), s.MinWidth(0), s.PlaceholderColor(tk.TextPlaceholder)).FocusRing(false)
-		ui.Watch(draft.Get, func(next, _ string) { *value = next })
 		cb.Popup(func(panel ui.Element) {
 			panel.Style(s.X(root.Bounds().X-input.Bounds().X), s.Padding(4), s.Radius(tk.BorderRadius), s.MinWidth(root.Bounds().W),
 				s.MaxHeight(256), s.Background(tk.BgElevated), motion.Popup())
@@ -69,7 +67,7 @@ func AutoComplete(value *string, p AutoCompleteProps) ui.Element {
 			})
 		}, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: 8})
 	})
-	styleField(root, tk, p.Variant, false, input.Focused)
+	styleField(root, p.Variant, nil, input.Focused)
 	return input
 }
 

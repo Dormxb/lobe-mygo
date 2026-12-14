@@ -26,8 +26,6 @@ func settingsPage() {
 	tk := theme.TokensOf()
 	m := tr()
 	f := state.settings
-	edits := ui.NewSignal(0)
-	changed := func() { edits.Set(edits.Peek() + 1) }
 	ui.Column().Style(style.Align(style.Center), style.Padding(24, 24, 128, 24)).Children(func() {
 		ui.Column().Style(style.Width(1024), style.MaxWidth(style.Percent(100))).Children(func() {
 			form.View(f, form.Props[settings]{
@@ -39,20 +37,20 @@ func settingsPage() {
 				OnValuesChange:      saveSettings,
 			}, func() {
 				form.Group(f, form.GroupProps{Title: m.SettingsProfile(), Fixed: true, Extra: autoSaveHint(tk)}, func() {
-					form.Field(f, form.FieldProps{Name: "name", Label: m.SettingsDisplayName(), Desc: m.SettingsDisplayNameDesc(), Required: true, Value: func() any { edits.Get(); return f.Values.Name }}, func() {
+					form.Field(f, form.FieldProps{Name: "name", Label: m.SettingsDisplayName(), Desc: m.SettingsDisplayNameDesc(), Required: true, Value: func() any { return f.Values.Name }}, func() {
 						fill(func() {
-							field.Input(&f.Values.Name, field.InputProps{Invalid: f.Error("name") != ""}).Label(m.SettingsDisplayName()).OnChange(changed)
+							field.Input(form.BindValue(f, "name", &f.Values.Name), field.InputProps{InvalidReader: f.Invalid("name")}).Label(m.SettingsDisplayName())
 						})
 					})
-					form.Field(f, form.FieldProps{Name: "language", Label: m.SettingsLanguage(), Desc: m.SettingsLanguageDesc(), Value: func() any { edits.Get(); return f.Values.Language }}, func() {
+					form.Field(f, form.FieldProps{Name: "language", Label: m.SettingsLanguage(), Desc: m.SettingsLanguageDesc(), Value: func() any { return f.Values.Language }}, func() {
 						fill(func() {
-							field.Select(&f.Values.Language, field.SelectProps{Options: languages(m)}).Label(m.SettingsLanguage()).OnChange(changed)
+							field.Select(form.BindValue(f, "language", &f.Values.Language), field.SelectProps{Options: languages(m)}).Label(m.SettingsLanguage())
 						})
 					})
 				})
 				form.Group(f, form.GroupProps{Title: m.SettingsNotifications(), Fixed: true, Extra: autoSaveHint(tk)}, func() {
-					form.Field(f, form.FieldProps{Name: "notify", Label: m.SettingsDesktopNotifications(), Desc: m.SettingsDesktopNotificationsDesc(), Value: func() any { edits.Get(); return f.Values.Notify }}, func() {
-						choice.Switch(&f.Values.Notify, choice.SwitchProps{}).Label(m.SettingsDesktopNotifications()).OnChange(changed)
+					form.Field(f, form.FieldProps{Name: "notify", Label: m.SettingsDesktopNotifications(), Desc: m.SettingsDesktopNotificationsDesc(), Value: func() any { return f.Values.Notify }}, func() {
+						choice.Switch(form.BindValue(f, "notify", &f.Values.Notify), choice.SwitchProps{}).Label(m.SettingsDesktopNotifications())
 					})
 				})
 			})

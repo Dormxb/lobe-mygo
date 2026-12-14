@@ -13,9 +13,9 @@ func Basic() {
 	// Remount the anchor after copying to close its popover.
 	copied := ui.NewSignal(false)
 	ui.DynamicOn(copied.Get, func(previous bool) {
-		open := false
+		open := ui.NewSignal(false)
 		share := action.Button("Share", action.ButtonProps{})
-		overlay.Popover(share, &open, overlay.PopoverProps{Placement: overlay.Bottom}, func() {
+		overlay.Popover(share, open, overlay.PopoverProps{Placement: overlay.Bottom}, func() {
 			ui.Column().Style(s.Gap(8), s.Width(240)).Children(func() {
 				ui.Text("Share this page").Style(s.FontWeight(600))
 				ui.Text("Anyone with the link can view it.").Style(s.TextColor(tk.TextSecondary))

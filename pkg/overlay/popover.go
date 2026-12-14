@@ -16,12 +16,10 @@ type PopoverProps struct {
 
 // Popover shows content in a panel by anchor. Clicking anchor toggles it,
 // and a press outside the panel or Escape closes it.
-func Popover(anchor ui.Element, open *bool, p PopoverProps, content func()) {
-	shown := ui.NewSignal(*open)
-	ui.Watch(shown.Get, func(v, _ bool) { *open = v })
-	anchor.OnClick(func() { shown.Set(!shown.Peek()) })
+func Popover(anchor ui.Element, open *ui.Signal[bool], p PopoverProps, content func()) {
+	anchor.OnClick(func() { open.Set(!open.Peek()) })
 	tk := theme.TokensOf()
-	ui.PopoverBase(anchor, shown, func(panel ui.Element) {
+	ui.PopoverBase(anchor, open, func(panel ui.Element) {
 		panel.Style(s.Padding(12), s.Radius(tk.BorderRadius), s.MinWidth(120),
 			s.Background(tk.BgElevated), s.TextColor(tk.Text), s.FontSize(tk.FontSize),
 			motion.Popup(p.Placement.side()))

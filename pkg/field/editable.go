@@ -20,23 +20,9 @@ type EditableTextProps struct {
 	OnChangeEnd func(text string)
 }
 
-// EditableText shows *value as text with an edit button; while *editing it is a field holding a
-// draft, which Enter or the save button writes to *value and Escape drops. A changed draft shows
-// buttons to reset and save it. Use EditableTextSignal to control editing after mounting.
-func EditableText(value *string, editing *bool, p EditableTextProps) ui.Element {
-	active := ui.NewSignal(*editing)
-	return editableText(func() string { return *value }, active, func(on bool) {
-		*editing = on
-		active.Set(on)
-	}, func(text string) { *value = text }, p)
-}
-
-// EditableTextSignal lets a mounted editor follow changes to its value and editing state.
-func EditableTextSignal(value *ui.Signal[string], editing *ui.Signal[bool], p EditableTextProps) ui.Element {
-	return editableText(value.Get, editing, editing.Set, value.Set, p)
-}
-
-func editableText(value func() string, active *ui.Signal[bool], setEditing func(bool), setValue func(string), p EditableTextProps) ui.Element {
+// EditableText shows a bound value with an edit button. While editing, Enter or the save button
+// writes the draft to value and Escape drops it. A changed draft shows buttons to reset and save it.
+func EditableText(value *ui.Signal[string], editing *ui.Signal[bool], p EditableTextProps) ui.Element {
 	tk := theme.TokensOf()
 	height := float32(32)
 	switch p.Size {
@@ -47,12 +33,13 @@ func editableText(value func() string, active *ui.Signal[bool], setEditing func(
 	}
 	root := ui.Row().Style(s.Height(height), s.Gap(8), s.Align(s.Center), s.Width(s.Fill))
 	root.Children(func() {
-		ui.Show(active.Get, func() {
-			draft, focused := ui.NewSignal(ui.Untrack(value)), ui.NewSignal(false)
+		ui.Show(editing.Get, func() {
+			draft, focused := ui.NewSignal(value.Peek()), ui.NewSignal(false)
+			ui.Watch(value.Get, func(text, _ string) { draft.Set(text) })
 			save := func() {
 				text := draft.Peek()
-				setValue(text)
-				setEditing(false)
+				value.Set(text)
+				editing.Set(false)
 				if p.OnChangeEnd != nil {
 					p.OnChangeEnd(text)
 				}
@@ -64,29 +51,34 @@ func editableText(value func() string, active *ui.Signal[bool], setEditing func(
 						if ev.Key != ui.KeyEscape {
 							return false
 						}
-						setEditing(false)
+						editing.Set(false)
 						return true
 					}).Style(s.Grow(1), s.MinWidth(0)).FocusRing(false).AutoFocus().OnFocus(focused.Set)
 				if p.Size == theme.Small {
 					input.Style(s.FontSize(14))
 				}
-				ui.Show(func() bool { return draft.Get() != value() }, func() {
+				ui.Show(func() bool { return draft.Get() != value.Get() }, func() {
 					ui.Row().Style(s.Gap(2), s.Margin(0, -4, 0, 0)).Children(func() {
 						action.ActionIcon(lucide.RotateCcw(), action.ActionIconProps{Size: theme.Small, Title: l10n.Text("reset")}).
-							OnClick(func() { draft.Set(value()) })
+							OnClick(func() { draft.Set(value.Peek()) })
 						action.ActionIcon(lucide.Save(), action.ActionIconProps{Size: theme.Small, Title: l10n.Text("submit"), Variant: action.ActionIconFilled}).
 							OnClick(save)
 					})
 				})
 			})
-			styleField(field, tk, p.Variant, false, focused.Get)
+			styleField(field, p.Variant, nil, focused.Get)
 		}, func() {
-			ui.Text(value).Style(s.SingleLine(true), s.MinWidth(0))
+			ui.Text(value.Get).Style(s.SingleLine(true), s.MinWidth(0))
 			if !p.NoEditIcon {
 				action.ActionIcon(lucide.PenLine(), action.ActionIconProps{Size: theme.Small, Title: l10n.Text("edit")}).
-					OnClick(func() { setEditing(true) })
+					OnClick(func() { editing.Set(true) })
 			}
 		})
 	})
 	return root
+}
+
+// EditableTextSignal is equivalent to EditableText.
+func EditableTextSignal(value *ui.Signal[string], editing *ui.Signal[bool], p EditableTextProps) ui.Element {
+	return EditableText(value, editing, p)
 }

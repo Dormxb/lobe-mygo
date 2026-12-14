@@ -13,8 +13,8 @@ import (
 )
 
 type sideNavState struct {
-	width    float32
-	expanded bool
+	width    *ui.Signal[float32]
+	expanded *ui.Signal[bool]
 	p        DraggableSideNavProps
 	chrome   bool
 }
@@ -28,7 +28,7 @@ func dsnTester(s *sideNavState) *ui.Tester {
 		}
 		ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch)).Children(func() {
 			nav := func() {
-				DraggableSideNav(&s.width, &s.expanded, s.p, func(nav SideNavState) {
+				DraggableSideNav(s.width, s.expanded, s.p, func(nav SideNavState) {
 					expanded := nav.Expanded
 					if expanded {
 						ui.Text("Wide body")
@@ -73,7 +73,7 @@ func toggleSideNav(t *testing.T, tt *ui.Tester, label string) {
 }
 
 func TestDraggableSideNavSizes(t *testing.T) {
-	s := &sideNavState{expanded: true}
+	s := &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true)}
 	tt := dsnTester(s)
 	if w := navWidth(t, tt); w != 280 {
 		t.Errorf("expanded width %v, want 280 by default", w)
@@ -81,7 +81,7 @@ func TestDraggableSideNavSizes(t *testing.T) {
 	if !tt.HasText("Wide body") {
 		t.Error("expanded body not built with expanded true")
 	}
-	s = &sideNavState{width: 300, expanded: false}
+	s = &sideNavState{width: ui.NewSignal(float32(300)), expanded: ui.NewSignal(false)}
 	tt = dsnTester(s)
 	if w := navWidth(t, tt); w != 64 {
 		t.Errorf("collapsed width %v, want the 64 DIP minimum", w)
@@ -89,7 +89,7 @@ func TestDraggableSideNavSizes(t *testing.T) {
 	if !tt.HasText("Slim") {
 		t.Error("collapsed body not built with expanded false")
 	}
-	s = &sideNavState{width: 300, expanded: false, p: DraggableSideNavProps{MinWidth: 80}}
+	s = &sideNavState{width: ui.NewSignal(float32(300)), expanded: ui.NewSignal(false), p: DraggableSideNavProps{MinWidth: 80}}
 	tt = dsnTester(s)
 	if w := navWidth(t, tt); w != 80 {
 		t.Errorf("collapsed width %v, want MinWidth 80", w)
@@ -98,7 +98,7 @@ func TestDraggableSideNavSizes(t *testing.T) {
 
 func TestDraggableSideNavHeaderFooterAndChrome(t *testing.T) {
 	tk := theme.Light()
-	s := &sideNavState{expanded: true, chrome: true}
+	s := &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true), chrome: true}
 	tt := dsnTester(s)
 	head, _ := tt.Find("Head")
 	body, _ := tt.Find("Wide body")
@@ -117,7 +117,7 @@ func TestDraggableSideNavHeaderFooterAndChrome(t *testing.T) {
 	}
 
 	tint := style.RGB(30, 90, 200)
-	s = &sideNavState{expanded: true, p: DraggableSideNavProps{NoBorder: true, Background: tint}}
+	s = &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true), p: DraggableSideNavProps{NoBorder: true, Background: tint}}
 	tt = dsnTester(s)
 	if got := testkit.PixelAt(tt, 800, 279.5, 200); !testkit.Near(got, tint) {
 		t.Errorf("inner edge with NoBorder %+v, want the background", got)
@@ -125,7 +125,7 @@ func TestDraggableSideNavHeaderFooterAndChrome(t *testing.T) {
 }
 
 func TestDraggableSideNavHandleCollapsesThenSwapsBodyLate(t *testing.T) {
-	s := &sideNavState{expanded: true}
+	s := &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true)}
 	tt := dsnTester(s)
 	tt.MoveTo(ui.Point{X: 100, Y: 200})
 	tt.Advance(time.Second)
@@ -139,7 +139,7 @@ func TestDraggableSideNavHandleCollapsesThenSwapsBodyLate(t *testing.T) {
 	tt.ClickAt(ui.Point{X: h.Bounds.X + 8, Y: h.Bounds.Y + 27})
 	tt.Advance(100 * time.Millisecond)
 	tt.Frame()
-	if s.expanded {
+	if s.expanded.Peek() {
 		t.Fatal("the handle did not collapse it")
 	}
 	if !tt.HasText("Wide body") {
@@ -150,8 +150,8 @@ func TestDraggableSideNavHandleCollapsesThenSwapsBodyLate(t *testing.T) {
 	if !tt.HasText("Slim") || navWidth(t, tt) != 64 {
 		t.Errorf("after the animation: texts %q, width %v", tt.Texts(), navWidth(t, tt))
 	}
-	if s.width != 280 {
-		t.Errorf("width %v after collapsing, want 280 kept to expand to", s.width)
+	if s.width.Peek() != 280 {
+		t.Errorf("width %v after collapsing, want 280 kept to expand to", s.width.Peek())
 	}
 
 	tt.MoveTo(ui.Point{X: 30, Y: 200})
@@ -162,7 +162,7 @@ func TestDraggableSideNavHandleCollapsesThenSwapsBodyLate(t *testing.T) {
 	}
 	tt.ClickAt(ui.Point{X: h.Bounds.X + 8, Y: h.Bounds.Y + 27})
 	tt.Frame()
-	if !s.expanded || !tt.HasText("Wide body") {
+	if !s.expanded.Peek() || !tt.HasText("Wide body") {
 		t.Error("expanding: want the expanded body at once")
 	}
 	tt.Advance(time.Second)
@@ -174,7 +174,7 @@ func TestDraggableSideNavHandleCollapsesThenSwapsBodyLate(t *testing.T) {
 
 func TestDraggableSideNavHandleShowsOnHover(t *testing.T) {
 	tk := theme.Light()
-	s := &sideNavState{expanded: true}
+	s := &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true)}
 	tt := dsnTester(s)
 	tt.MoveTo(ui.Point{X: 600, Y: 200})
 	tt.Advance(time.Second)
@@ -189,7 +189,7 @@ func TestDraggableSideNavHandleShowsOnHover(t *testing.T) {
 		t.Error("hovering the nav: want the handle shown")
 	}
 
-	s = &sideNavState{expanded: false, p: DraggableSideNavProps{ShowHandleWhenCollapsed: true}}
+	s = &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(false), p: DraggableSideNavProps{ShowHandleWhenCollapsed: true}}
 	tt = dsnTester(s)
 	tt.MoveTo(ui.Point{X: 600, Y: 200})
 	tt.Advance(time.Second)
@@ -198,12 +198,12 @@ func TestDraggableSideNavHandleShowsOnHover(t *testing.T) {
 		t.Error("collapsed with ShowHandleWhenCollapsed: want the handle shown")
 	}
 
-	s = &sideNavState{expanded: true, p: DraggableSideNavProps{NoHandle: true}}
+	s = &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true), p: DraggableSideNavProps{NoHandle: true}}
 	tt = dsnTester(s)
 	if _, ok := tt.AccessByRole(ui.RoleButton, "Collapse side nav"); ok {
 		t.Error("NoHandle still has a handle")
 	}
-	s = &sideNavState{expanded: true, p: DraggableSideNavProps{NoExpand: true}}
+	s = &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true), p: DraggableSideNavProps{NoExpand: true}}
 	tt = dsnTester(s)
 	if _, ok := tt.AccessByRole(ui.RoleButton, "Collapse side nav"); ok {
 		t.Error("NoExpand still has a handle")
@@ -211,83 +211,83 @@ func TestDraggableSideNavHandleShowsOnHover(t *testing.T) {
 }
 
 func TestDraggableSideNavResizes(t *testing.T) {
-	s := &sideNavState{expanded: true}
+	s := &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true)}
 	tt := dsnTester(s)
 	drag(tt, 280, 340, 100)
-	if !s.expanded || s.width < 339 || s.width > 341 {
-		t.Errorf("dragged to 340: width %v, expanded %v", s.width, s.expanded)
+	if !s.expanded.Peek() || s.width.Peek() < 339 || s.width.Peek() > 341 {
+		t.Errorf("dragged to 340: width %v, expanded %v", s.width.Peek(), s.expanded.Peek())
 	}
 	if w := navWidth(t, tt); w < 339 || w > 341 {
 		t.Errorf("shown %v wide, want 340", w)
 	}
 
-	s = &sideNavState{expanded: true, p: DraggableSideNavProps{MaxWidth: 360}}
+	s = &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true), p: DraggableSideNavProps{MaxWidth: 360}}
 	tt = dsnTester(s)
 	drag(tt, 280, 500, 100)
-	if s.width != 360 {
-		t.Errorf("past the max: width %v, want 360", s.width)
+	if s.width.Peek() != 360 {
+		t.Errorf("past the max: width %v, want 360", s.width.Peek())
 	}
 
-	s = &sideNavState{expanded: true, p: DraggableSideNavProps{Right: true}}
+	s = &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true), p: DraggableSideNavProps{Right: true}}
 	tt = dsnTester(s)
 	drag(tt, 520, 480, 100)
-	if s.width < 319 || s.width > 321 {
-		t.Errorf("right side nav dragged 40 left: width %v, want 320", s.width)
+	if s.width.Peek() < 319 || s.width.Peek() > 321 {
+		t.Errorf("right side nav dragged 40 left: width %v, want 320", s.width.Peek())
 	}
 }
 
 func TestDraggableSideNavDragCollapsesAndExpands(t *testing.T) {
-	s := &sideNavState{expanded: true}
+	s := &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true)}
 	tt := dsnTester(s)
 	drag(tt, 280, 130, 100)
-	if s.expanded {
+	if s.expanded.Peek() {
 		t.Fatal("dragged to 130 under the 136 threshold: still expanded")
 	}
-	if s.width != 280 || navWidth(t, tt) != 64 {
-		t.Errorf("collapsed: width %v, shown %v, want 280 kept and 64 shown", s.width, navWidth(t, tt))
+	if s.width.Peek() != 280 || navWidth(t, tt) != 64 {
+		t.Errorf("collapsed: width %v, shown %v, want 280 kept and 64 shown", s.width.Peek(), navWidth(t, tt))
 	}
 
-	s = &sideNavState{expanded: true}
+	s = &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true)}
 	tt = dsnTester(s)
 	drag(tt, 280, 140, 100)
-	if !s.expanded || s.width < 139 || s.width > 141 {
-		t.Errorf("dragged to 140 over the threshold: width %v, expanded %v", s.width, s.expanded)
+	if !s.expanded.Peek() || s.width.Peek() < 139 || s.width.Peek() > 141 {
+		t.Errorf("dragged to 140 over the threshold: width %v, expanded %v", s.width.Peek(), s.expanded.Peek())
 	}
 
-	s = &sideNavState{width: 280, expanded: false}
+	s = &sideNavState{width: ui.NewSignal(float32(280)), expanded: ui.NewSignal(false)}
 	tt = dsnTester(s)
 	drag(tt, 64, 220, 100)
-	if !s.expanded || s.width < 219 || s.width > 221 {
-		t.Errorf("collapsed dragged to 220: width %v, expanded %v", s.width, s.expanded)
+	if !s.expanded.Peek() || s.width.Peek() < 219 || s.width.Peek() > 221 {
+		t.Errorf("collapsed dragged to 220: width %v, expanded %v", s.width.Peek(), s.expanded.Peek())
 	}
 
-	s = &sideNavState{expanded: true, p: DraggableSideNavProps{NoExpand: true}}
+	s = &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true), p: DraggableSideNavProps{NoExpand: true}}
 	tt = dsnTester(s)
 	drag(tt, 280, 100, 100)
-	if !s.expanded || s.width < 99 || s.width > 101 {
-		t.Errorf("NoExpand dragged to 100: width %v, expanded %v", s.width, s.expanded)
+	if !s.expanded.Peek() || s.width.Peek() < 99 || s.width.Peek() > 101 {
+		t.Errorf("NoExpand dragged to 100: width %v, expanded %v", s.width.Peek(), s.expanded.Peek())
 	}
 	drag(tt, 100, 20, 100)
-	if s.width != 64 {
-		t.Errorf("NoExpand past the minimum: width %v, want 64", s.width)
+	if s.width.Peek() != 64 {
+		t.Errorf("NoExpand past the minimum: width %v, want 64", s.width.Peek())
 	}
 }
 
 func TestDraggableSideNavNoResize(t *testing.T) {
-	s := &sideNavState{expanded: true, p: DraggableSideNavProps{NoResize: true}}
+	s := &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true), p: DraggableSideNavProps{NoResize: true}}
 	tt := dsnTester(s)
 	if _, ok := tt.AccessByRole(ui.RoleSeparator, "Resize side nav"); ok {
 		t.Error("NoResize still has a resize seam")
 	}
 	drag(tt, 280, 340, 100)
-	if s.width != 280 {
-		t.Errorf("NoResize dragged: width %v", s.width)
+	if s.width.Peek() != 280 {
+		t.Errorf("NoResize dragged: width %v", s.width.Peek())
 	}
 }
 
 func TestDraggableSideNavHandleHidesAfterAClickOnceThePointerLeaves(t *testing.T) {
 	tk := theme.Light()
-	s := &sideNavState{expanded: true}
+	s := &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true)}
 	tt := dsnTester(s)
 	tt.MoveTo(ui.Point{X: 100, Y: 200})
 	tt.Advance(time.Second)
@@ -306,7 +306,7 @@ func stableTester(s *sideNavState) *ui.Tester {
 	return ui.NewTester(func() {
 		theme.Apply()
 		ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch)).Children(func() {
-			DraggableSideNav(&s.width, &s.expanded, s.p, func(nav SideNavState) {
+			DraggableSideNav(s.width, s.expanded, s.p, func(nav SideNavState) {
 				expanded := nav.Expanded
 				label := "slim"
 				if expanded {
@@ -329,7 +329,7 @@ func bodyWidth(t *testing.T, tt *ui.Tester, label string) float32 {
 }
 
 func TestDraggableSideNavKeepsItsContentWidthWhileAnimating(t *testing.T) {
-	s := &sideNavState{expanded: true}
+	s := &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true)}
 	tt := stableTester(s)
 	if w := bodyWidth(t, tt, "wide"); w != 279 {
 		t.Fatalf("expanded body %v wide, want 279 inside the border", w)
@@ -355,7 +355,7 @@ func TestDraggableSideNavKeepsItsContentWidthWhileAnimating(t *testing.T) {
 }
 
 func TestDraggableSideNavContentFollowsADrag(t *testing.T) {
-	s := &sideNavState{expanded: true}
+	s := &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true)}
 	tt := stableTester(s)
 	tt.Press(ui.Point{X: 280, Y: 100}, 0)
 	for i := 1; i <= 5; i++ {
@@ -370,12 +370,12 @@ func TestDraggableSideNavContentFollowsADrag(t *testing.T) {
 }
 
 func TestDraggableSideNavRightKeepsContentAtTheOuterEdge(t *testing.T) {
-	s := &sideNavState{expanded: true, p: DraggableSideNavProps{Right: true}}
+	s := &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true), p: DraggableSideNavProps{Right: true}}
 	tt := ui.NewTester(func() {
 		theme.Apply()
 		ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch)).Children(func() {
 			ui.Box().Style(style.Grow(1))
-			DraggableSideNav(&s.width, &s.expanded, s.p, func(SideNavState) {
+			DraggableSideNav(s.width, s.expanded, s.p, func(SideNavState) {
 				ui.Box().Style(style.Height(20), style.AlignSelf(style.Stretch)).Label("body")
 			}).Label("sidenav")
 		})
@@ -391,12 +391,12 @@ func TestDraggableSideNavRightKeepsContentAtTheOuterEdge(t *testing.T) {
 func TestDraggableSideNavClipsItsContentWhileAnimating(t *testing.T) {
 	ink := style.RGB(220, 30, 30)
 	for _, right := range []bool{false, true} {
-		s := &sideNavState{expanded: true, p: DraggableSideNavProps{Right: right}}
+		s := &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true), p: DraggableSideNavProps{Right: right}}
 		tt := ui.NewTester(func() {
 			theme.Apply()
 			ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch)).Children(func() {
 				nav := func() {
-					DraggableSideNav(&s.width, &s.expanded, s.p, func(SideNavState) {
+					DraggableSideNav(s.width, s.expanded, s.p, func(SideNavState) {
 						ui.Box().Style(style.Height(40), style.AlignSelf(style.Stretch), style.Background(ink))
 					}).Label("sidenav")
 				}
@@ -429,7 +429,7 @@ func collapseTester(s *sideNavState, seen *SideNavState) *ui.Tester {
 	return ui.NewTester(func() {
 		theme.Apply()
 		ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch)).Children(func() {
-			DraggableSideNav(&s.width, &s.expanded, s.p, func(nav SideNavState) {
+			DraggableSideNav(s.width, s.expanded, s.p, func(nav SideNavState) {
 				ui.Effect(func() {
 					*seen = nav
 					seen.Collapse = nav.CollapseReader.Get()
@@ -442,7 +442,7 @@ func collapseTester(s *sideNavState, seen *SideNavState) *ui.Tester {
 
 func TestDraggableSideNavReportsCollapseWithItsWidth(t *testing.T) {
 	var seen SideNavState
-	s := &sideNavState{expanded: true}
+	s := &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true)}
 	tt := collapseTester(s, &seen)
 	if seen.Collapse != 0 || seen.RailWidth != 63 {
 		t.Errorf("expanded: %+v, want Collapse 0 and a 63 DIP rail", seen)
@@ -461,7 +461,7 @@ func TestDraggableSideNavReportsCollapseWithItsWidth(t *testing.T) {
 
 func TestDraggableSideNavCollapseFollowsADrag(t *testing.T) {
 	var seen SideNavState
-	s := &sideNavState{expanded: true}
+	s := &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true)}
 	tt := collapseTester(s, &seen)
 	tt.Press(ui.Point{X: 280, Y: 100}, 0)
 	for i := 1; i <= 10; i++ {
@@ -480,11 +480,11 @@ func TestDraggableSideNavCollapseFollowsADrag(t *testing.T) {
 }
 
 func TestDraggableSideNavRailRowsShrinkWithoutAJump(t *testing.T) {
-	s := &sideNavState{expanded: true}
+	s := &sideNavState{width: ui.NewSignal(float32(0)), expanded: ui.NewSignal(true)}
 	tt := ui.NewTester(func() {
 		theme.Apply()
 		ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch)).Children(func() {
-			DraggableSideNav(&s.width, &s.expanded, s.p, func(nav SideNavState) {
+			DraggableSideNav(s.width, s.expanded, s.p, func(nav SideNavState) {
 				display.List(display.ListProps{Active: "home", CollapseReader: nav.CollapseReader, RailWidth: nav.RailWidth,
 					Items: []display.ListItem{{Key: "home", Label: "Home", Icon: lucide.House()}}})
 			}).Label("sidenav")
@@ -509,5 +509,21 @@ func TestDraggableSideNavRailRowsShrinkWithoutAJump(t *testing.T) {
 	row, _ := tt.AccessByRole(ui.RoleButton, "Home")
 	if row.Bounds.W != row.Bounds.H || abs(row.Bounds.X+row.Bounds.W/2-31.5) > 0.5 {
 		t.Errorf("collapsed row %+v, want a square centered in the 63 DIP rail", row.Bounds)
+	}
+}
+
+func TestDraggableSideNavFollowsExternalWidthAndExpansion(t *testing.T) {
+	st := &sideNavState{width: ui.NewSignal(float32(280)), expanded: ui.NewSignal(true)}
+	tt := dsnTester(st)
+	st.expanded.Set(false)
+	tt.Advance(time.Second)
+	if got := navWidth(t, tt); got != 64 {
+		t.Fatalf("collapsed width = %v, want 64", got)
+	}
+	st.width.Set(320)
+	st.expanded.Set(true)
+	tt.Advance(time.Second)
+	if got := navWidth(t, tt); got != 320 {
+		t.Fatalf("expanded width = %v, want 320", got)
 	}
 }

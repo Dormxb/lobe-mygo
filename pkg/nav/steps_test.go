@@ -90,12 +90,12 @@ func TestStepsVertical(t *testing.T) {
 }
 
 func TestVerticalNavLeavesNoStrayElement(t *testing.T) {
-	sel := 0
+	sel := ui.NewSignal(0)
 	tt := ui.NewTester(func() {
 		theme.Apply()
 		ui.Row().Style(s.Gap(16)).Children(func() {
 			Steps(StepsProps{Vertical: true, Items: []StepItem{{Title: "One"}}})
-			Tabs(&sel, TabsProps{Vertical: true, Items: []TabItem{{Label: "Tab"}}}, nil)
+			Tabs(sel, TabsProps{Vertical: true, Items: []TabItem{{Label: "Tab"}}}, nil)
 			ui.Box().Style(s.Width(10), s.Height(10)).Label("End")
 		})
 	}, 400, 100)

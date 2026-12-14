@@ -34,24 +34,25 @@ type app struct {
 	revision     *ui.Signal[int]
 	tabs         []*tab
 	active       int
-	sidebarWidth float32
-	sidebarOpen  bool
+	sidebarWidth *ui.Signal[float32]
+	sidebarOpen  *ui.Signal[bool]
 	workspace    string
-	historyOpen  bool
+	historyOpen  *ui.Signal[bool]
 	mode         string
-	modeOpen     bool
+	modeOpen     *ui.Signal[bool]
 	model        string
-	modelOpen    bool
+	modelOpen    *ui.Signal[bool]
 	folded       map[string]bool
 	homeTab      int
-	draft        string
+	draft        *ui.Signal[string]
 	settings     *form.Form[settings]
 	prefs        settings
 	saved        *ui.Signal[bool]
 }
 
 func newApp() *app {
-	return &app{revision: ui.NewSignal(0), saved: ui.NewSignal(false), tabs: []*tab{newTab()}, sidebarWidth: 280, sidebarOpen: true, workspace: "Acme", mode: "agent", model: "Acme Default", folded: map[string]bool{},
+	return &app{revision: ui.NewSignal(0), saved: ui.NewSignal(false), tabs: []*tab{newTab()}, sidebarWidth: ui.NewSignal(float32(280)), sidebarOpen: ui.NewSignal(true),
+		historyOpen: ui.NewSignal(false), modeOpen: ui.NewSignal(false), modelOpen: ui.NewSignal(false), draft: ui.NewSignal(""), workspace: "Acme", mode: "agent", model: "Acme Default", folded: map[string]bool{},
 		settings: form.New(defaultSettings),
 		prefs:    defaultSettings,
 	}

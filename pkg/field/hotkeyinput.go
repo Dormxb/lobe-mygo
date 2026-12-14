@@ -35,20 +35,20 @@ type hotkeyRecord struct {
 	invalid, conflict bool
 }
 
-// HotkeyInput records a keyboard shortcut into *value, written as display.Hotkey takes it: focus
+// HotkeyInput records a keyboard shortcut into the bound value, written as display.Hotkey takes it: focus
 // it and press the keys. A shortcut needs a modifier and one other key, and may not be one of
 // p.Conflicts. It returns the focusable control.
-func HotkeyInput(value *string, p HotkeyInputProps) ui.Element {
+func HotkeyInput(value *ui.Signal[string], p HotkeyInputProps) ui.Element {
 	tk := theme.TokensOf()
 	col := ui.Column().Style(s.Gap(8), s.Width(s.Fill))
 	var control ui.Element
 	col.Children(func() {
 		box := ui.Row().Style(s.MinHeight(32), s.Padding(0, 12, 0, 12), s.Gap(8), s.Radius(tk.BorderRadius), s.Align(s.Center), s.FontSize(14), s.TextColor(tk.Text)).Style(fieldTransition)
 		rec := ui.NewSignal(hotkeyRecord{})
-		focused, current := ui.NewSignal(false), ui.NewSignal(*value)
+		focused := ui.NewSignal(false)
+		ui.Watch(value.Get, func(_, _ string) { rec.Set(hotkeyRecord{}) })
 		set := func(text string) {
-			*value = text
-			current.Set(text)
+			value.Set(text)
 			rec.Set(hotkeyRecord{})
 		}
 		box.Children(func() {
@@ -82,7 +82,7 @@ func HotkeyInput(value *string, p HotkeyInputProps) ui.Element {
 				return true
 			})
 			control.Children(func() {
-				ui.DynamicOn(current.Get, func(text string) {
+				ui.DynamicOn(value.Get, func(text string) {
 					if text != "" {
 						display.Hotkey(text, display.HotkeyProps{Platform: p.Platform})
 						return
@@ -94,9 +94,9 @@ func HotkeyInput(value *string, p HotkeyInputProps) ui.Element {
 					ui.Text(placeholder).Style(s.TextColor(tk.TextDescription), s.SingleLine(true))
 				})
 			})
-			ui.Show(func() bool { return !p.Disabled && !focused.Get() && current.Get() != "" }, func() {
+			ui.Show(func() bool { return !p.Disabled && !focused.Get() && value.Get() != "" }, func() {
 				ui.Row().Style(s.Gap(4), s.Margin(0, -6, 0, 0)).Children(func() {
-					ui.Show(func() bool { return p.ResetValue != "" && current.Get() != p.ResetValue }, func() {
+					ui.Show(func() bool { return p.ResetValue != "" && value.Get() != p.ResetValue }, func() {
 						action.ActionIcon(lucide.Undo2(), action.ActionIconProps{Size: theme.Small,
 							Variant: action.ActionIconFilled, Title: l10n.Text("hotkeyReset")}).
 							OnClick(func() { set(p.ResetValue) })
@@ -109,7 +109,10 @@ func HotkeyInput(value *string, p HotkeyInputProps) ui.Element {
 				})
 			})
 		})
-		styleField(box, tk, p.Variant, false, focused.Get)
+		styleField(box, p.Variant, func() bool {
+			state := rec.Get()
+			return state.invalid || state.conflict
+		}, focused.Get)
 		ui.DynamicOn(rec.Get, func(state hotkeyRecord) {
 			switch {
 			case state.conflict:

@@ -26,18 +26,18 @@ const (
 
 var thumbRing = ui.Animation{Duration: 150 * time.Millisecond, Ease: motion.EaseOut}
 
-// Slider sets *value between p.Min and p.Max by dragging or clicking along its track, or with the
+// Slider sets the bound value between p.Min and p.Max by dragging or clicking along its track, or with the
 // arrows, Home and End while it has the focus.
-func Slider(value *float64, p SliderProps) ui.Element {
+func Slider(value *ui.Signal[float64], p SliderProps) ui.Element {
 	tk := theme.TokensOf()
 	lo, hi := p.Min, p.Max
 	if lo == 0 && hi == 0 {
 		hi = 100
 	}
-	current, hovered, pressed := ui.NewSignal(*value), ui.NewSignal(false), ui.NewSignal(false)
-	s := ui.SliderBase(current, lo, hi, ui.SliderOptions{Step: p.Step}).
+	hovered, pressed := ui.NewSignal(false), ui.NewSignal(false)
+	s := ui.SliderBase(value, lo, hi, ui.SliderOptions{Step: p.Step}).
 		Style(style.Height(20), style.Padding(0, thumbW/2), style.Width(style.Fill), style.Cursor(style.CursorPointer)).
-		OnChange(func() { *value = current.Peek() }).OnHover(hovered.Set).
+		OnHover(hovered.Set).
 		OnPointer(func(ev ui.PointerEvent) {
 			switch ev.Kind {
 			case ui.PointerPress:
@@ -58,7 +58,7 @@ func Slider(value *float64, p SliderProps) ui.Element {
 		return 0
 	}, thumbRing)
 	ui.Effect(func() {
-		current.Get()
+		value.Get()
 		ring.Get()
 		s.Repaint()
 	})
@@ -68,7 +68,7 @@ func Slider(value *float64, p SliderProps) ui.Element {
 		cy := r.Y + r.H/2
 		frac := float32(0)
 		if hi > lo {
-			frac = float32(math.Min(math.Max((current.Peek()-lo)/(hi-lo), 0), 1))
+			frac = float32(math.Min(math.Max((value.Peek()-lo)/(hi-lo), 0), 1))
 		}
 		x := x0 + w*frac
 		pt.Fill(ui.Rect{X: x0, Y: cy - 2, W: w, H: 4}, track, 2)

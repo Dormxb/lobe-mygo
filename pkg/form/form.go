@@ -30,8 +30,7 @@ const (
 )
 
 // Form keeps what a form knows besides its values: the values it started from, which fields were
-// touched, their errors and the checks still running. The app edits Values directly, binding its
-// controls to its fields.
+// touched, their errors and the checks still running.
 type Form[T any] struct {
 	Values   T
 	baseline T
@@ -41,6 +40,20 @@ type Form[T any] struct {
 // New returns a form whose Values and baseline, for IsDirty and Reset, are initial.
 func New[T any](initial T) *Form[T] {
 	return &Form[T]{Values: deepCopy(initial), baseline: deepCopy(initial), host: host{fields: map[string]*fieldState{}}}
+}
+
+// BindValue creates a control's signal from a field of Values. Call it in the Field
+// control builder so Reset can rebuild the signal from the restored value. Use Set
+// on the returned signal to change the mounted control and update the form.
+func BindValue[T comparable](f Host, name string, value *T) *ui.Signal[T] {
+	bound := ui.NewSignal(*value)
+	ui.Watch(bound.Get, func(v, _ T) {
+		if v != *value {
+			*value = v
+			f.formHost().FieldChanged(name)
+		}
+	})
+	return bound
 }
 
 // IsDirty reports whether Values differ from the values the form started from or last submitted.
@@ -115,6 +128,15 @@ func (h *host) Error(name string) string {
 		return fs.err
 	}
 	return ""
+}
+
+// Invalid is a reader for whether the named field currently has a validation error.
+// Call it in a Field control builder and pass it to the control's InvalidReader.
+func (h *host) Invalid(name string) ui.Reader[bool] {
+	return ui.NewMemo(func() bool {
+		h.revision.Get()
+		return h.Error(name) != ""
+	})
 }
 
 // SetError shows err under the field named name until its value changes, as a server's answer.

@@ -10,7 +10,7 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
-func popoverTester(open *bool, p PopoverProps) *ui.Tester {
+func popoverTester(open *ui.Signal[bool], p PopoverProps) *ui.Tester {
 	return ui.NewTester(testkit.Centered(func() {
 		anchor := ui.ButtonBase().Style(s.Width(80), s.Height(32), s.Background(s.RGB(200, 200, 200))).Label("Share")
 		Popover(anchor, open, p, func() { ui.Text("Invite people") })
@@ -18,14 +18,14 @@ func popoverTester(open *bool, p PopoverProps) *ui.Tester {
 }
 
 func TestPopoverOpensFromItsAnchorAndClosesOutside(t *testing.T) {
-	open := false
-	tt := popoverTester(&open, PopoverProps{})
+	open := ui.NewSignal(false)
+	tt := popoverTester(open, PopoverProps{})
 	if tt.HasText("Invite people") {
 		t.Fatal("content shows while closed")
 	}
 	tt.ClickAt(ui.Point{X: 200, Y: 150})
 	tt.Advance(time.Second)
-	if !open {
+	if !open.Peek() {
 		t.Fatal("clicking the anchor did not open the popover")
 	}
 	r, ok := tt.Find("Invite people")
@@ -37,32 +37,32 @@ func TestPopoverOpensFromItsAnchorAndClosesOutside(t *testing.T) {
 	}
 	tt.ClickAt(ui.Point{X: 10, Y: 290})
 	tt.Advance(time.Second)
-	if open {
+	if open.Peek() {
 		t.Error("pressing outside did not close the popover")
 	}
 }
 
 func TestPopoverClosesWhenItsAnchorIsClickedAgainOrEscape(t *testing.T) {
-	open := true
-	tt := popoverTester(&open, PopoverProps{Placement: Bottom})
+	open := ui.NewSignal(true)
+	tt := popoverTester(open, PopoverProps{Placement: Bottom})
 	tt.Advance(time.Second)
 	tt.ClickAt(ui.Point{X: 200, Y: 150})
 	tt.Advance(time.Second)
-	if open {
+	if open.Peek() {
 		t.Fatal("clicking the anchor of an open popover did not close it")
 	}
 	clickText(t, tt, "Share")
 	tt.Key(0, ui.KeyEscape)
 	tt.Advance(time.Second)
-	if open {
+	if open.Peek() {
 		t.Error("Escape did not close the popover")
 	}
 }
 
 func TestPopoverPanelLook(t *testing.T) {
 	tk := theme.Light()
-	open := true
-	tt := popoverTester(&open, PopoverProps{Placement: Bottom})
+	open := ui.NewSignal(true)
+	tt := popoverTester(open, PopoverProps{Placement: Bottom})
 	tt.Advance(time.Second)
 	r, ok := tt.Find("Invite people")
 	if !ok {
@@ -77,8 +77,8 @@ func TestPopoverPanelLook(t *testing.T) {
 }
 
 func TestPopoverAnimatesOutAfterClosing(t *testing.T) {
-	open := true
-	tt := popoverTester(&open, PopoverProps{Placement: Bottom})
+	open := ui.NewSignal(true)
+	tt := popoverTester(open, PopoverProps{Placement: Bottom})
 	tt.Advance(time.Second)
 	r, _ := tt.Find("Invite people")
 	x, y := r.X-6, r.Y+r.H/2
@@ -98,12 +98,12 @@ func TestPopoverPanelTakesTheWindowsConfig(t *testing.T) {
 	light, dark := *theme.Light(), *theme.Dark()
 	light.BgElevated = s.Hex("#f2f4f8")
 	cfg := theme.NewConfig(light, dark)
-	open := true
+	open := ui.NewSignal(true)
 	tt := ui.NewTester(func() {
 		cfg.Apply()
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(20)).Children(func() {
 			anchor := ui.ButtonBase().Style(s.Width(80), s.Height(32), s.Background(s.RGB(200, 200, 200))).Label("Share")
-			Popover(anchor, &open, PopoverProps{Placement: Bottom}, func() { ui.Text("Invite people") })
+			Popover(anchor, open, PopoverProps{Placement: Bottom}, func() { ui.Text("Invite people") })
 		})
 	}, 400, 300)
 	tt.Advance(time.Second)
@@ -113,5 +113,17 @@ func TestPopoverPanelTakesTheWindowsConfig(t *testing.T) {
 	}
 	if got := testkit.PixelAt(tt, 400, r.X-6, r.Y+r.H/2); !testkit.Near(got, light.BgElevated) {
 		t.Errorf("panel = %+v, want the Config's BgElevated %+v", got, light.BgElevated)
+	}
+}
+
+func TestPopoverFollowsExternalOpenState(t *testing.T) {
+	open := ui.NewSignal(false)
+	tt := popoverTester(open, PopoverProps{})
+	for _, shown := range []bool{true, false} {
+		open.Set(shown)
+		tt.Advance(time.Second)
+		if tt.HasText("Invite people") != shown {
+			t.Fatalf("setting open to %v left texts %q", shown, tt.Texts())
+		}
 	}
 }
