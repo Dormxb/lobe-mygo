@@ -8,7 +8,7 @@ import (
 )
 
 const reply = "### Sure, here is how\n\nInstall the package, then import it:\n\n" +
-	"```sh\ngo get github.com/lobehub/lobe-mygo\n```\n\n" +
+	"```sh\ngo get github.com/lobehub/lobe-mygo/pkg/markdown\n```\n\n" +
 	"```go\nimport \"github.com/lobehub/lobe-mygo/pkg/markdown\"\n\nmarkdown.Markdown(reply, markdown.MarkdownProps{Variant: markdown.Chat})\n```\n\n" +
 	"The **chat** variant uses 14 DIP text, headings barely larger than it, and tighter room between blocks.\n"
 
