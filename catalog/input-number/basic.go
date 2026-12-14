@@ -1,8 +1,7 @@
 package inputnumber
 
 import (
-	"fmt"
-
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/field"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -14,11 +13,11 @@ var (
 	small    = 1.0
 )
 
-func Basic(c *ui.Context) {
-	ui.Column(c).Gap(12).Width(240).Children(func() {
-		field.InputNumber(c, &quantity, field.InputNumberProps{Min: 1, Max: 10}).Label("Quantity")
-		field.InputNumber(c, &price, field.InputNumberProps{Step: 0.1, Precision: 2, Variant: field.InputFilled}).Label("Price")
-		field.InputNumber(c, &small, field.InputNumberProps{Size: theme.Small}).Label("Small")
-		ui.Text(c, fmt.Sprintf("Quantity %g · Price %.2f", quantity, price)).FontSize(12)
+func Basic() {
+	ui.Column().Style(s.Gap(12), s.Width(240)).Children(func() {
+		field.InputNumber(&quantity, field.InputNumberProps{Min: 1, Max: 10}).Label("Quantity")
+		field.InputNumber(&price, field.InputNumberProps{Step: 0.1, Precision: 2, Variant: field.InputFilled}).Label("Price")
+		field.InputNumber(&small, field.InputNumberProps{Size: theme.Small}).Label("Small")
+		ui.Textf("Quantity %g · Price %.2f", quantity, price).Style(s.FontSize(12))
 	})
 }

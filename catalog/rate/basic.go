@@ -1,8 +1,7 @@
 package rate
 
 import (
-	"fmt"
-
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/choice"
 	"github.com/lobehub/lobe-mygo/pkg/lucide"
@@ -13,12 +12,12 @@ var (
 	hearts = 2.0
 )
 
-func Basic(c *ui.Context) {
-	ui.Column(c).Gap(16).Children(func() {
-		choice.Rate(c, &stars, choice.RateProps{}).Label("Rating")
-		choice.Rate(c, &hearts, choice.RateProps{Character: lucide.Heart(), Color: ui.Hex("#f5222d"), Size: 24}).Label("Love")
+func Basic() {
+	ui.Column().Style(s.Gap(16)).Children(func() {
+		choice.Rate(&stars, choice.RateProps{}).Label("Rating")
+		choice.Rate(&hearts, choice.RateProps{Character: lucide.Heart(), Color: s.Hex("#f5222d"), Size: 24}).Label("Love")
 		fixed := 4.0
-		choice.Rate(c, &fixed, choice.RateProps{Disabled: true}).Label("Read only")
-		ui.Text(c, fmt.Sprintf("%g stars · %g hearts", stars, hearts)).FontSize(12)
+		choice.Rate(&fixed, choice.RateProps{Disabled: true}).Label("Read only")
+		ui.Textf("%g stars · %g hearts", stars, hearts).Style(s.FontSize(12))
 	})
 }

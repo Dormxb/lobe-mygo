@@ -3,6 +3,7 @@ package datepicker
 import (
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/field"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -14,10 +15,10 @@ var (
 	reminder time.Time
 )
 
-func Basic(c *ui.Context) {
-	ui.Column(c).Gap(12).Width(260).Height(440).Children(func() {
-		field.DatePicker(c, &due, field.DatePickerProps{AllowClear: true}).Label("Due date")
-		field.DatePicker(c, &launch, field.DatePickerProps{Format: "Jan 2, 2006", Variant: field.InputFilled}).Label("Launch")
-		field.DatePicker(c, &reminder, field.DatePickerProps{Size: theme.Small, Placeholder: "Remind me on"}).Label("Reminder")
+func Basic() {
+	ui.Column().Style(s.Gap(12), s.Width(260), s.Height(440)).Children(func() {
+		field.DatePicker(&due, field.DatePickerProps{AllowClear: true}).Label("Due date")
+		field.DatePicker(&launch, field.DatePickerProps{Format: "Jan 2, 2006", Variant: field.InputFilled}).Label("Launch")
+		field.DatePicker(&reminder, field.DatePickerProps{Size: theme.Small, Placeholder: "Remind me on"}).Label("Reminder")
 	})
 }

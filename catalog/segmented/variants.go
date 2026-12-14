@@ -1,6 +1,7 @@
 package segmented
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/action"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -8,12 +9,12 @@ import (
 
 var picks = make([]int, 4)
 
-func Variants(c *ui.Context) {
+func Variants() {
 	options := []string{"List", "Board", "Calendar"}
-	ui.Column(c).Gap(12).Width(360).AlignItems(ui.Center).Children(func() {
-		action.Segmented(c, &picks[0], options, action.SegmentedProps{Variant: action.SegmentedOutlined})
-		action.Segmented(c, &picks[1], options, action.SegmentedProps{Size: theme.Small})
-		action.Segmented(c, &picks[2], options, action.SegmentedProps{Size: theme.Large})
-		action.Segmented(c, &picks[3], options, action.SegmentedProps{Block: true})
+	ui.Column().Style(s.Gap(12), s.Width(360), s.Align(s.Center)).Children(func() {
+		action.Segmented(&picks[0], options, action.SegmentedProps{Variant: action.SegmentedOutlined})
+		action.Segmented(&picks[1], options, action.SegmentedProps{Size: theme.Small})
+		action.Segmented(&picks[2], options, action.SegmentedProps{Size: theme.Large})
+		action.Segmented(&picks[3], options, action.SegmentedProps{Block: true})
 	})
 }

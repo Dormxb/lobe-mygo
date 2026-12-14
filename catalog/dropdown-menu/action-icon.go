@@ -14,8 +14,8 @@ var moreItems = []overlay.MenuItem{
 	{Key: "search", Label: "Find in page", Icon: lucide.Search(), Hotkey: "mod+f"},
 }
 
-func ActionIconTrigger(c *ui.Context) {
-	overlay.DropdownMenu(c, &moreOpen, overlay.DropdownMenuProps{Items: moreItems}, func(t ui.Element) {
-		action.StyleActionIcon(c, t, lucide.Ellipsis(), action.ActionIconProps{Active: moreOpen}).Label("More")
+func ActionIconTrigger() {
+	overlay.DropdownMenu(&moreOpen, overlay.DropdownMenuProps{Items: moreItems}, func(t ui.Element) {
+		action.StyleActionIcon(t, lucide.Ellipsis(), action.ActionIconProps{Active: moreOpen}).Label("More")
 	})
 }

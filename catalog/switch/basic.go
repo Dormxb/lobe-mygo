@@ -1,6 +1,7 @@
 package switchdemo
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/choice"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -8,8 +9,8 @@ import (
 
 var wifi, bluetooth, airplane = true, false, true
 
-func Basic(c *ui.Context) {
-	tk := theme.TokensOf(c)
+func Basic() {
+	tk := theme.TokensOf()
 	rows := []struct {
 		label string
 		on    *bool
@@ -20,11 +21,11 @@ func Basic(c *ui.Context) {
 		{"Bluetooth (small)", &bluetooth, choice.SwitchProps{Size: theme.Small}, false},
 		{"Airplane mode (disabled)", &airplane, choice.SwitchProps{}, true},
 	}
-	ui.Column(c).Gap(12).Width(260).Children(func() {
+	ui.Column().Style(s.Gap(12), s.Width(260)).Children(func() {
 		for _, r := range rows {
-			ui.Row(c.Key(r.label)).Children(func() {
-				ui.Text(c, r.label).Grow(1).TextColor(tk.TextSecondary)
-				choice.Switch(c, r.on, r.props).Label(r.label).Disabled(r.off)
+			ui.Row().Key(r.label).Children(func() {
+				ui.Text(r.label).Style(s.Grow(1), s.TextColor(tk.TextSecondary))
+				choice.Switch(r.on, r.props).Label(r.label).Disabled(r.off)
 			})
 		}
 	})
