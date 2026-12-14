@@ -42,16 +42,21 @@ func TestEditableTextEditsAndSaves(t *testing.T) {
 }
 
 func TestEditableTextEscapeCancels(t *testing.T) {
-	v, editing := "Lobe", false
-	tt := editableTester(&v, &editing, EditableTextProps{})
+	v, editing := ui.NewSignal("Lobe"), ui.NewSignal(false)
+	tt := ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(style.Padding(20), style.Width(360)).Children(func() {
+			EditableTextSignal(v, editing, EditableTextProps{})
+		})
+	}, 400, 200)
 	clickRole(t, tt, ui.RoleButton, "Edit")
 	tt.Type("!!")
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if v != "Lobe" || editing {
-		t.Errorf("after Escape: value %q editing %v", v, editing)
+	if v.Peek() != "Lobe" || editing.Peek() {
+		t.Errorf("after Escape: value %q editing %v", v.Peek(), editing.Peek())
 	}
-	editing = true
+	editing.Set(true)
 	tt.Frame()
 	if info, _ := tt.AccessByRole(ui.RoleTextField, ""); info.Value != "Lobe" {
 		t.Errorf("editing started from outside shows %q, want the value, not the cancelled draft", info.Value)

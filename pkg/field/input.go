@@ -52,7 +52,7 @@ var fieldTransition = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration
 
 func Input(value *string, p InputProps) ui.Element {
 	tk := theme.TokensOf()
-	root := fieldRow(tk, p.Size).Style(s.Gap(8), s.Width(s.Fill))
+	root := fieldRow(tk, p.Size).Style(s.Gap(8), s.Width(s.Fill), s.MinWidth(80))
 	focused := ui.NewSignal(false)
 	var input ui.Element
 	root.Children(func() {
