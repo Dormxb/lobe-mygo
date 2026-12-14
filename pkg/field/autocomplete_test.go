@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -11,10 +12,10 @@ import (
 
 func TestAutoCompleteFiltersAndFills(t *testing.T) {
 	v := ""
-	tt := ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Width(300).Children(func() {
-			AutoComplete(c, &v, AutoCompleteProps{
+	tt := ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Padding(20), s.Width(300)).Children(func() {
+			AutoComplete(&v, AutoCompleteProps{
 				Options:   []AutoCompleteOption{{Value: "gpt-5"}, {Value: "claude-opus"}, {Value: "claude-sonnet", Label: "Claude Sonnet"}},
 				EmptyText: "No models",
 			}).Label("model")
@@ -44,10 +45,10 @@ func TestAutoCompleteFiltersAndFills(t *testing.T) {
 
 func TestAutoCompletePopupLinesUpWithTheField(t *testing.T) {
 	v := ""
-	tt := ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Width(300).Children(func() {
-			AutoComplete(c, &v, AutoCompleteProps{Options: []AutoCompleteOption{{Value: "gpt-5"}}, Prefix: lucide.Bot()}).Label("model")
+	tt := ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Padding(20), s.Width(300)).Children(func() {
+			AutoComplete(&v, AutoCompleteProps{Options: []AutoCompleteOption{{Value: "gpt-5"}}, Prefix: lucide.Bot()}).Label("model")
 		})
 	}, 400, 300)
 	tt.Click("model")

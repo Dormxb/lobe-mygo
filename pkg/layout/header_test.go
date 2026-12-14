@@ -3,22 +3,23 @@ package layout
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
-var headerUnder = ui.RGB(200, 40, 40)
+var headerUnder = s.RGB(200, 40, 40)
 
 func headerApp(mobile bool) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Fill().Background(headerUnder).Children(func() {
-			Header(c, HeaderProps{
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(headerUnder)).Children(func() {
+			Header(HeaderProps{
 				Mobile:  mobile,
-				Logo:    func() { ui.Text(c, "Logo") },
-				Nav:     func() { ui.Text(c, "Nav") },
-				Actions: func() { ui.Text(c, "Act1"); ui.Text(c, "Act2") },
+				Logo:    func() { ui.Text("Logo") },
+				Nav:     func() { ui.Text("Nav") },
+				Actions: func() { ui.Text("Act1"); ui.Text("Act2") },
 			}).Label("header")
 		})
 	}, 800, 300)
@@ -26,7 +27,7 @@ func headerApp(mobile bool) *ui.Tester {
 
 func TestHeaderDesktopLayout(t *testing.T) {
 	tt := headerApp(false)
-	h, _ := tt.Access("header")
+	h, _ := tt.AccessNamed("header")
 	if h.Bounds.H != 64 || h.Bounds.W != 800 {
 		t.Errorf("header %+v, want 800 × 64", h.Bounds)
 	}
@@ -80,29 +81,35 @@ func TestHeaderBottomBorderAndBackground(t *testing.T) {
 }
 
 func sideNavApp(h int) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Row(c).Fill().Children(func() {
-			SideNav(c, SideNavProps{
-				Avatar:        func() { ui.Box(c).Size(40, 40).Label("avatar") },
-				TopActions:    func() { ui.Box(c).Size(36, 36).Label("top1"); ui.Box(c).Size(36, 36).Label("top2") },
-				BottomActions: func() { ui.Box(c).Size(36, 36).Label("bottom1"); ui.Box(c).Size(36, 36).Label("bottom2") },
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			SideNav(SideNavProps{
+				Avatar: func() { ui.Box().Style(s.Width(40), s.Height(40)).Label("avatar") },
+				TopActions: func() {
+					ui.Box().Style(s.Width(36), s.Height(36)).Label("top1")
+					ui.Box().Style(s.Width(36), s.Height(36)).Label("top2")
+				},
+				BottomActions: func() {
+					ui.Box().Style(s.Width(36), s.Height(36)).Label("bottom1")
+					ui.Box().Style(s.Width(36), s.Height(36)).Label("bottom2")
+				},
 			}).Label("sidenav")
 		})
-	}, 400, h)
+	}, 400, float32(h))
 }
 
 func TestSideNavLayout(t *testing.T) {
 	tt := sideNavApp(700)
-	nav, _ := tt.Access("sidenav")
+	nav, _ := tt.AccessNamed("sidenav")
 	if nav.Bounds.W != 58 || nav.Bounds.H != 700 {
 		t.Errorf("side nav %+v, want 58 wide and the full height", nav.Bounds)
 	}
-	av, _ := tt.Access("avatar")
-	t1, _ := tt.Access("top1")
-	t2, _ := tt.Access("top2")
-	b1, _ := tt.Access("bottom1")
-	b2, _ := tt.Access("bottom2")
+	av, _ := tt.AccessNamed("avatar")
+	t1, _ := tt.AccessNamed("top1")
+	t2, _ := tt.AccessNamed("top2")
+	b1, _ := tt.AccessNamed("bottom1")
+	b2, _ := tt.AccessNamed("bottom2")
 	if av.Bounds.Y != 12 || av.Bounds.X != 8.5 {
 		t.Errorf("avatar %+v, want centered 12 from the top", av.Bounds)
 	}
@@ -123,7 +130,7 @@ func TestSideNavLayout(t *testing.T) {
 func TestSideNavMinHeightAndBorder(t *testing.T) {
 	tk := theme.Light()
 	tt := sideNavApp(500)
-	nav, _ := tt.Access("sidenav")
+	nav, _ := tt.AccessNamed("sidenav")
 	if nav.Bounds.H != 640 {
 		t.Errorf("height %v in a 500 window, want at least 640", nav.Bounds.H)
 	}

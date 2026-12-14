@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/lucide"
@@ -11,24 +12,23 @@ import (
 )
 
 func listTester(active *string, clicked *[]string, actions *int) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Width(320).Children(func() {
-			k := List(c, ListProps{Active: *active, Items: []ListItem{
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Padding(20), s.Width(320)).Children(func() {
+			List(ListProps{Active: *active, OnSelect: func(k string) {
+				*clicked = append(*clicked, k)
+				*active = k
+			}, Items: []ListItem{
 				{Key: "chat", Label: "Chat", Description: "Talk to agents", Icon: lucide.MessageSquare(), Extra: "12"},
 				{Key: "files", Label: "Files", Actions: func() {
-					if ui.ButtonBase(c).Label("Pin").Size(20, 20).Clicked() {
+					ui.ButtonBase().Label("Pin").Style(s.Width(20), s.Height(20)).OnClick(func() {
 						*actions++
-					}
+					})
 				}},
 				{Divider: true},
 				{Key: "trash", Label: "Trash", Danger: true},
 				{Key: "locked", Label: "Locked", Disabled: true},
 			}})
-			if k != "" {
-				*clicked = append(*clicked, k)
-				*active = k
-			}
 		})
 	}, 360, 300)
 }
@@ -68,7 +68,7 @@ func TestListActionsShowOnHover(t *testing.T) {
 		t.Fatal("actions show while the row is not hovered")
 	}
 	files, _ := tt.AccessByRole(ui.RoleButton, "Files")
-	tt.Move(files.Bounds.X+40, files.Bounds.Y+files.Bounds.H/2)
+	tt.MoveTo(ui.Point{X: files.Bounds.X + 40, Y: files.Bounds.Y + files.Bounds.H/2})
 	tt.Advance(time.Second)
 	tt.Frame()
 	pin, ok := tt.AccessByRole(ui.RoleButton, "Pin")
@@ -78,7 +78,7 @@ func TestListActionsShowOnHover(t *testing.T) {
 	if end := files.Bounds.X + files.Bounds.W - 8; pin.Bounds.X+pin.Bounds.W < end-0.5 || pin.Bounds.X+pin.Bounds.W > end+0.5 {
 		t.Errorf("actions end at %v, want 8 DIPs from the row end %v", pin.Bounds.X+pin.Bounds.W, end)
 	}
-	tt.ClickAt(pin.Bounds.X+10, pin.Bounds.Y+10)
+	tt.ClickAt(ui.Point{X: pin.Bounds.X + 10, Y: pin.Bounds.Y + 10})
 	tt.Frame()
 	if actions != 1 || len(clicked) != 0 {
 		t.Errorf("action clicks %d, row clicks %q: want the action alone", actions, clicked)
@@ -86,21 +86,21 @@ func TestListActionsShowOnHover(t *testing.T) {
 }
 
 func railTester(collapse *float32, width float32) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Width(width).Children(func() {
-			List(c, ListProps{Active: "home", Collapse: *collapse, RailWidth: 53, Items: []ListItem{
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Width(width)).Children(func() {
+			List(ListProps{Active: "home", Collapse: *collapse, RailWidth: 53, Items: []ListItem{
 				{Key: "home", Label: "Home", Icon: lucide.House()},
 				{Key: "files", Label: "Files", Icon: lucide.Folder()},
 				{Key: "rene", Label: "Rene Wang", Description: "Playing Cursor", Avatar: func() {
-					ui.Box(c).Size(36, 36).Background(ui.RGB(20, 120, 220)).Label("avatar")
+					ui.Box().Style(s.Width(36), s.Height(36), s.Background(s.RGB(20, 120, 220))).Label("avatar")
 				}},
 			}})
 		})
 	}, 400, 300)
 }
 
-func glyphX(t *testing.T, tt *ui.Tester, bg ui.Color, row ui.Rect) float32 {
+func glyphX(t *testing.T, tt *ui.Tester, bg s.Color, row ui.Rect) float32 {
 	t.Helper()
 	for x := row.X; x < row.X+row.W; x += 0.5 {
 		if !testkit.Near(testkit.PixelAt(tt, 400, x, row.Y+row.H/2), bg) {

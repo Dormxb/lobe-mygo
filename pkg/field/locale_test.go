@@ -4,15 +4,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 func TestDatePickerSpeaksChinese(t *testing.T) {
 	var v time.Time
-	tt := ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Children(func() { DatePicker(c, &v, DatePickerProps{}) })
+	tt := ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(style.Padding(20)).Children(func() { DatePicker(&v, DatePickerProps{}) })
 	}, 400, 200)
 	tt.SetLocale("zh-Hans")
 	tt.Frame()

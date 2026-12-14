@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -18,14 +19,11 @@ var menuItems = []MenuItem{
 }
 
 func menuTester(open *bool, chosen *[]string) *ui.Tester {
-	return ui.NewTester(testkit.Centered(func(c *ui.Context) {
-		ui.Column(c).Fill().Children(func() {
-			key := DropdownMenu(c, open, DropdownMenuProps{Items: menuItems}, func(t ui.Element) {
-				t.Padding(6, 12).Children(func() { ui.Text(c, "Actions") })
+	return ui.NewTester(testkit.Centered(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			DropdownMenu(open, DropdownMenuProps{Items: menuItems, OnChoose: func(k string) { *chosen = append(*chosen, k) }}, func(t ui.Element) {
+				t.Style(style.Padding(6, 12)).Children(func() { ui.Text("Actions") })
 			})
-			if key != "" {
-				*chosen = append(*chosen, key)
-			}
 		})
 	}), 400, 400)
 }
@@ -46,8 +44,8 @@ func TestDropdownMenuOpensBelowTriggerAndReturnsTheChoice(t *testing.T) {
 		t.Fatal("items show while closed")
 	}
 	trigger, _ := tt.Find("Actions")
-	tt.Press(trigger.X+trigger.W/2, trigger.Y+trigger.H/2)
-	tt.Release(trigger.X+trigger.W/2, trigger.Y+trigger.H/2)
+	tt.Press(ui.Point{X: trigger.X + trigger.W/2, Y: trigger.Y + trigger.H/2}, 0)
+	tt.Release(ui.Point{X: trigger.X + trigger.W/2, Y: trigger.Y + trigger.H/2})
 	tt.Advance(time.Second)
 	if !open {
 		t.Fatal("pressing the trigger did not open the menu")
@@ -104,7 +102,7 @@ func TestDropdownMenuItemLook(t *testing.T) {
 	if rowPitch := duplicate.Y - rename.Y; rowPitch != 32 {
 		t.Errorf("rows are %v DIPs apart, want 32", rowPitch)
 	}
-	tt.Move(duplicate.X+duplicate.W/2, duplicate.Y+duplicate.H/2)
+	tt.MoveTo(ui.Point{X: duplicate.X + duplicate.W/2, Y: duplicate.Y + duplicate.H/2})
 	tt.Advance(time.Second)
 	hovered := testkit.PixelAt(tt, 400, duplicate.X-6, duplicate.Y+duplicate.H/2)
 	if want := testkit.Over(tk.BgElevated, tk.FillTertiary); !testkit.Near(hovered, want) {

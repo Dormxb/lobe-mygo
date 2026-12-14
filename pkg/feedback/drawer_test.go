@@ -9,16 +9,16 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
-func drawerTester(open *bool, p DrawerProps) *ui.Tester {
-	return ui.NewTester(testkit.Centered(func(c *ui.Context) {
-		Drawer(c, open, p, func() { ui.Text(c, "Body text") })
+func drawerTester(open *ui.Signal[bool], p DrawerProps) *ui.Tester {
+	return ui.NewTester(testkit.Centered(func() {
+		Drawer(open, p, func() { ui.Text("Body text") })
 	}), 800, 600)
 }
 
 func TestDrawerSlidesInAtItsEdge(t *testing.T) {
 	tk := theme.Light()
-	open := true
-	tt := drawerTester(&open, DrawerProps{Title: "Settings"})
+	open := ui.NewSignal(true)
+	tt := drawerTester(open, DrawerProps{Title: "Settings"})
 	settle(tt)
 	title, ok := tt.Find("Settings")
 	if !ok || title.X != 800-378+16 {
@@ -36,9 +36,9 @@ func TestDrawerSlidesInAtItsEdge(t *testing.T) {
 	if edge := panelEdge(tt, 300); edge < 800-378-1 || edge > 800-378+2 {
 		t.Errorf("panel starts at x %v, want %v", edge, 800-378)
 	}
-	open = false
+	open.Set(false)
 	settle(tt)
-	open = true
+	open.Set(true)
 	tt.Frame()
 	tt.Advance(30 * time.Millisecond)
 	if edge := panelEdge(tt, 300); edge < 800-378+20 {
@@ -56,12 +56,12 @@ func panelEdge(tt *ui.Tester, y float32) float32 {
 }
 
 func TestDrawerSlidesOutAndThenGoes(t *testing.T) {
-	open := true
-	tt := drawerTester(&open, DrawerProps{Title: "Settings"})
+	open := ui.NewSignal(true)
+	tt := drawerTester(open, DrawerProps{Title: "Settings"})
 	settle(tt)
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if open {
+	if open.Peek() {
 		t.Fatal("Escape did not close the drawer")
 	}
 	tt.Advance(100 * time.Millisecond)
@@ -79,13 +79,13 @@ func TestDrawerSlidesOutAndThenGoes(t *testing.T) {
 }
 
 func TestDrawerPlacementAndSize(t *testing.T) {
-	open := true
-	tt := drawerTester(&open, DrawerProps{Title: "Filters", Placement: Left, Size: 300})
+	open := ui.NewSignal(true)
+	tt := drawerTester(open, DrawerProps{Title: "Filters", Placement: Left, Size: 300})
 	settle(tt)
 	if r, _ := tt.Find("Filters"); r.X != 16 {
 		t.Errorf("left drawer title at x %v, want 16", r.X)
 	}
-	tt = drawerTester(&open, DrawerProps{Title: "Terminal", Placement: Bottom})
+	tt = drawerTester(open, DrawerProps{Title: "Terminal", Placement: Bottom})
 	settle(tt)
 	if r, _ := tt.Find("Terminal"); r.Y < 600-378 || r.Y > 600-378+20 || r.X != 16 {
 		t.Errorf("bottom drawer title at %+v, want in a 378 DIP panel along the bottom", r)
@@ -99,25 +99,25 @@ func TestDrawerClosesFromItsButtonAndBackdrop(t *testing.T) {
 			if !ok {
 				t.Fatal("no Close button")
 			}
-			tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+			tt.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W/2, Y: info.Bounds.Y + info.Bounds.H/2})
 		},
-		"backdrop": func(tt *ui.Tester) { tt.ClickAt(100, 300) },
+		"backdrop": func(tt *ui.Tester) { tt.ClickAt(ui.Point{X: 100, Y: 300}) },
 	} {
-		open := true
-		tt := drawerTester(&open, DrawerProps{Title: "Settings"})
+		open := ui.NewSignal(true)
+		tt := drawerTester(open, DrawerProps{Title: "Settings"})
 		settle(tt)
 		dismiss(tt)
 		tt.Advance(time.Second)
-		if open {
+		if open.Peek() {
 			t.Errorf("%s did not close the drawer", name)
 		}
 	}
 }
 
 func TestDrawerFooter(t *testing.T) {
-	open := true
-	tt := ui.NewTester(testkit.Centered(func(c *ui.Context) {
-		Drawer(c, &open, DrawerProps{Title: "Settings", Footer: func() { ui.Text(c, "Save changes") }}, func() { ui.Text(c, "Body text") })
+	open := ui.NewSignal(true)
+	tt := ui.NewTester(testkit.Centered(func() {
+		Drawer(open, DrawerProps{Title: "Settings", Footer: func() { ui.Text("Save changes") }}, func() { ui.Text("Body text") })
 	}), 800, 600)
 	settle(tt)
 	f, ok := tt.Find("Save changes")

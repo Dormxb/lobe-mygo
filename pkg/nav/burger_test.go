@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/display"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
@@ -26,10 +27,10 @@ type burgerApp struct {
 
 func burgerTester(a *burgerApp) *ui.Tester {
 	a.p.OnSelect = func(k string) { a.selected = k }
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Row(c).Height(64).Padding(0, 12).AlignItems(ui.Center).Justify(ui.End).Children(func() {
-			Burger(c, &a.open, a.p)
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Row().Style(s.Height(64), s.Padding(0, 12), s.Align(s.Center), s.Justify(s.End)).Children(func() {
+			Burger(&a.open, a.p)
 		})
 	}, 400, 700)
 }
@@ -39,13 +40,13 @@ func settleBurger(tt *ui.Tester) {
 	tt.Frame()
 }
 
-func burgerClick(t *testing.T, tt *ui.Tester, role ui.Role, name string) {
+func burgerClick(t *testing.T, tt *ui.Tester, role ui.AccessRole, name string) {
 	t.Helper()
 	info, ok := tt.AccessByRole(role, name)
 	if !ok {
 		t.Fatalf("no %q", name)
 	}
-	tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W/2, Y: info.Bounds.Y + info.Bounds.H/2})
 	settleBurger(tt)
 }
 
@@ -118,10 +119,10 @@ func TestBurgerFullscreen(t *testing.T) {
 
 func TestBurgerFullscreenFooter(t *testing.T) {
 	a := &burgerApp{open: true, p: BurgerProps{Items: burgerItems, Fullscreen: true}}
-	tt := ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		a.p.Footer = func() { ui.Text(c, "Sign in") }
-		Burger(c, &a.open, a.p)
+	tt := ui.NewTester(func() {
+		theme.Apply()
+		a.p.Footer = func() { ui.Text("Sign in") }
+		Burger(&a.open, a.p)
 	}, 400, 700)
 	settleBurger(tt)
 	if r, ok := tt.Find("Sign in"); !ok || r.Y < 600 {

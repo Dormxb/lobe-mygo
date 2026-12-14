@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -19,8 +20,8 @@ type inputHarness struct {
 
 func newInputHarness(t *testing.T, p InputProps) *inputHarness {
 	h := &inputHarness{t: t}
-	h.tt = ui.NewTester(testkit.Centered(func(c *ui.Context) {
-		Input(c, &h.value, p).Label("Name")
+	h.tt = ui.NewTester(testkit.Centered(func() {
+		Input(&h.value, p).Label("Name")
 	}), inputWidth, 140)
 	return h
 }
@@ -34,9 +35,9 @@ func (h *inputHarness) field() ui.Rect {
 	return info.Bounds
 }
 
-func (h *inputHarness) px(x, y float32) ui.Color { return testkit.PixelAt(h.tt, inputWidth, x, y) }
+func (h *inputHarness) px(x, y float32) s.Color { return testkit.PixelAt(h.tt, inputWidth, x, y) }
 
-func (h *inputHarness) frame() (top, bottom float32, border ui.Color) {
+func (h *inputHarness) frame() (top, bottom float32, border s.Color) {
 	h.t.Helper()
 	f := h.field()
 	x := f.X + f.W/2
@@ -54,8 +55,8 @@ func (h *inputHarness) frame() (top, bottom float32, border ui.Color) {
 
 func (h *inputHarness) focus() {
 	f := h.field()
-	h.tt.ClickAt(f.X+f.W/2, f.Y+f.H/2)
-	h.tt.Move(0, 0)
+	h.tt.ClickAt(ui.Point{X: f.X + f.W/2, Y: f.Y + f.H/2})
+	h.tt.MoveTo(ui.Point{X: 0, Y: 0})
 	h.tt.Advance(time.Second)
 }
 
@@ -114,15 +115,15 @@ func TestInputFilledAndInvalid(t *testing.T) {
 
 func TestTextAreaGrowsWithLines(t *testing.T) {
 	value := ""
-	tt := ui.NewTester(testkit.Centered(func(c *ui.Context) {
-		TextArea(c, &value, TextAreaProps{MinRows: 2, MaxRows: 6}).Label("Notes")
+	tt := ui.NewTester(testkit.Centered(func() {
+		TextArea(&value, TextAreaProps{MinRows: 2, MaxRows: 6}).Label("Notes")
 	}), inputWidth, 300)
 	info, ok := tt.AccessByRole(ui.RoleTextField, "Notes")
 	if !ok {
 		t.Fatal("no text field named Notes")
 	}
 	before := info.Bounds.H
-	tt.ClickAt(info.Bounds.X+10, info.Bounds.Y+info.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: info.Bounds.X + 10, Y: info.Bounds.Y + info.Bounds.H/2})
 	tt.Type("one\ntwo\nthree\nfour")
 	tt.Advance(time.Second)
 	after, _ := tt.AccessByRole(ui.RoleTextField, "Notes")

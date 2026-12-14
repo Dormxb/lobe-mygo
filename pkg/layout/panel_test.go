@@ -4,34 +4,35 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 func panelTester(size *float32, expanded *bool, p DraggablePanelProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
-			main := func() { ui.Text(c, "main").Grow(1) }
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch)).Children(func() {
+			main := func() { ui.Text("main").Style(s.Grow(1)) }
 			if p.Placement == Left {
-				DraggablePanel(c, size, expanded, p, func() { ui.Text(c, "panel") })
+				DraggablePanel(size, expanded, p, func() { ui.Text("panel") })
 				main()
 				return
 			}
 			main()
-			DraggablePanel(c, size, expanded, p, func() { ui.Text(c, "panel") })
+			DraggablePanel(size, expanded, p, func() { ui.Text("panel") })
 		})
 	}, 800, 300)
 }
 
 func drag(tt *ui.Tester, x0, x1, y float32) {
-	tt.Press(x0, y)
+	tt.Press(ui.Point{X: x0, Y: y}, 0)
 	for i := 1; i <= 10; i++ {
-		tt.Move(x0+(x1-x0)*float32(i)/10, y)
+		tt.MoveTo(ui.Point{X: x0 + (x1-x0)*float32(i)/10, Y: y})
 		tt.Advance(16 * time.Millisecond)
 	}
-	tt.Release(x1, y)
+	tt.Release(ui.Point{X: x1, Y: y})
 	tt.Advance(time.Second)
 }
 
@@ -102,7 +103,7 @@ func TestDraggablePanelToggleCollapsesAndExpands(t *testing.T) {
 	size, expanded := float32(280), true
 	tt := panelTester(&size, &expanded, DraggablePanelProps{})
 	tt.Frame()
-	tt.Move(600, 150)
+	tt.MoveTo(ui.Point{X: 600, Y: 150})
 	tt.Advance(time.Second)
 	collapse, ok := tt.AccessByRole(ui.RoleButton, "Collapse panel")
 	if !ok {
@@ -111,7 +112,7 @@ func TestDraggablePanelToggleCollapsesAndExpands(t *testing.T) {
 	if b := collapse.Bounds; b.X+b.W/2 < 519 || b.X+b.W/2 > 521 {
 		t.Errorf("toggle centered at x %v, want on the seam at 520", b.X+b.W/2)
 	}
-	tt.ClickAt(collapse.Bounds.X+collapse.Bounds.W/2, collapse.Bounds.Y+collapse.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: collapse.Bounds.X + collapse.Bounds.W/2, Y: collapse.Bounds.Y + collapse.Bounds.H/2})
 	tt.Advance(time.Second)
 	if expanded {
 		t.Fatal("toggle did not collapse the panel")
@@ -120,7 +121,7 @@ func TestDraggablePanelToggleCollapsesAndExpands(t *testing.T) {
 	if !ok {
 		t.Fatal("collapsed panel offers no Expand panel button")
 	}
-	tt.ClickAt(expand.Bounds.X+expand.Bounds.W/2, expand.Bounds.Y+expand.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: expand.Bounds.X + expand.Bounds.W/2, Y: expand.Bounds.Y + expand.Bounds.H/2})
 	tt.Advance(time.Second)
 	if !expanded {
 		t.Fatal("toggle did not expand the panel")
@@ -138,23 +139,23 @@ func TestDraggablePanelSeamLightsWhileResizing(t *testing.T) {
 	if got, want := testkit.PixelAt(tt, 800, 520.5, 40), testkit.Over(tk.BgLayout, tk.BorderSecondary); !testkit.Near(got, want) {
 		t.Errorf("idle seam = %+v, want BorderSecondary %+v", got, want)
 	}
-	tt.Press(520, 40)
-	tt.Move(515, 40)
+	tt.Press(ui.Point{X: 520, Y: 40}, 0)
+	tt.MoveTo(ui.Point{X: 515, Y: 40})
 	tt.Advance(time.Second)
 	if got := testkit.PixelAt(tt, 800, 515.5, 40); !testkit.Near(got, tk.Primary) {
 		t.Errorf("seam while resizing = %+v, want Primary %+v", got, tk.Primary)
 	}
-	tt.Release(515, 40)
+	tt.Release(ui.Point{X: 515, Y: 40})
 }
 
 func TestDraggablePanelContentKeepsItsWidthWhileCollapsing(t *testing.T) {
 	size, expanded := float32(280), true
-	tt := ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
-			ui.Text(c, "main").Grow(1)
-			DraggablePanel(c, &size, &expanded, DraggablePanelProps{}, func() {
-				ui.Box(c).Height(40).AlignSelf(ui.Stretch).Label("body").Role(ui.RoleGroup)
+	tt := ui.NewTester(func() {
+		theme.Apply()
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch)).Children(func() {
+			ui.Text("main").Style(s.Grow(1))
+			DraggablePanel(&size, &expanded, DraggablePanelProps{}, func() {
+				ui.Box().Style(s.Height(40), s.AlignSelf(s.Stretch)).Label("body").Role(ui.RoleGroup)
 			})
 		})
 	}, 800, 300)
@@ -188,15 +189,15 @@ func TestDraggablePanelToggleHidesAfterAClickOnceThePointerLeaves(t *testing.T) 
 	size, expanded := float32(280), true
 	tt := panelTester(&size, &expanded, DraggablePanelProps{})
 	tt.Frame()
-	tt.Move(600, 150)
+	tt.MoveTo(ui.Point{X: 600, Y: 150})
 	tt.Advance(time.Second)
 	collapse, _ := tt.AccessByRole(ui.RoleButton, "Collapse panel")
-	tt.ClickAt(collapse.Bounds.X+collapse.Bounds.W/2, collapse.Bounds.Y+collapse.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: collapse.Bounds.X + collapse.Bounds.W/2, Y: collapse.Bounds.Y + collapse.Bounds.H/2})
 	tt.Advance(time.Second)
 	expand, _ := tt.AccessByRole(ui.RoleButton, "Expand panel")
-	tt.ClickAt(expand.Bounds.X+expand.Bounds.W/2, expand.Bounds.Y+expand.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: expand.Bounds.X + expand.Bounds.W/2, Y: expand.Bounds.Y + expand.Bounds.H/2})
 	tt.Advance(time.Second)
-	tt.Move(200, 150)
+	tt.MoveTo(ui.Point{X: 200, Y: 150})
 	tt.Advance(time.Second)
 	tt.Frame()
 	if got := testkit.PixelAt(tt, 800, 515, 150); !testkit.Near(got, tk.BgLayout) {
@@ -208,7 +209,7 @@ func TestDraggablePanelToggleShowsOnKeyboardFocus(t *testing.T) {
 	tk := theme.Light()
 	size, expanded := float32(280), true
 	tt := panelTester(&size, &expanded, DraggablePanelProps{})
-	tt.Move(200, 150)
+	tt.MoveTo(ui.Point{X: 200, Y: 150})
 	tt.Advance(time.Second)
 	for range 4 {
 		if tt.Focused("Collapse panel") {
@@ -234,11 +235,11 @@ func TestDraggablePanelNoBorderHidesTheSeamUntilHovered(t *testing.T) {
 	if got := testkit.PixelAt(tt, 800, 520.5, 40); !testkit.Near(got, tk.BgLayout) {
 		t.Errorf("idle seam = %+v, want nothing drawn over %+v", got, tk.BgLayout)
 	}
-	tt.Press(520, 40)
-	tt.Move(515, 40)
+	tt.Press(ui.Point{X: 520, Y: 40}, 0)
+	tt.MoveTo(ui.Point{X: 515, Y: 40})
 	tt.Advance(time.Second)
 	if got := testkit.PixelAt(tt, 800, 515.5, 40); !testkit.Near(got, tk.Primary) {
 		t.Errorf("seam while resizing = %+v, want Primary %+v", got, tk.Primary)
 	}
-	tt.Release(515, 40)
+	tt.Release(ui.Point{X: 515, Y: 40})
 }

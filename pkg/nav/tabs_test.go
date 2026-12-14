@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -11,10 +12,10 @@ import (
 
 func tabsTester(sel *int, p TabsProps) *ui.Tester {
 	p.Items = []TabItem{{Label: "Chat"}, {Label: "Files"}, {Label: "Settings"}, {Label: "Billing", Disabled: true}}
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Width(400).Children(func() {
-			Tabs(c, sel, p, func(i int) { ui.Text(c, "Panel "+p.Items[i].Label) })
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Padding(20), s.Width(400)).Children(func() {
+			Tabs(sel, p, func(i int) { ui.Text("Panel " + p.Items[i].Label) })
 		})
 	}, 440, 200)
 }
@@ -45,14 +46,14 @@ func TestTabsIndicatorSlides(t *testing.T) {
 	tt.Advance(time.Second)
 	tt.Frame()
 	chat, files, settings := tabBox(t, tt, "Chat"), tabBox(t, tt, "Files"), tabBox(t, tt, "Settings")
-	under := func(r ui.Rect) ui.Color { return testkit.PixelAt(tt, 440, r.X+2, r.Y+r.H/2) }
+	under := func(r ui.Rect) s.Color { return testkit.PixelAt(tt, 440, r.X+2, r.Y+r.H/2) }
 	if !testkit.Near(under(chat), tk.BgElevated) {
 		t.Errorf("rounded indicator under Chat %+v, want BgElevated", under(chat))
 	}
 	tt.Click("Settings")
 	tt.Advance(80 * time.Millisecond)
 	tt.Frame()
-	gap := func() ui.Color { return testkit.PixelAt(tt, 440, files.X+files.W+2, files.Y+files.H/2) }
+	gap := func() s.Color { return testkit.PixelAt(tt, 440, files.X+files.W+2, files.Y+files.H/2) }
 	if !testkit.Near(gap(), tk.BgElevated) {
 		t.Errorf("80 ms into the move, between Files and Settings %+v: want the indicator sliding across", gap())
 	}

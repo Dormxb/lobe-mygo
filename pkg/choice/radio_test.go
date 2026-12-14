@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -12,11 +13,11 @@ import (
 func TestRadioGroupSelectsOneValue(t *testing.T) {
 	tk := theme.Light()
 	size := "m"
-	tt := ui.NewTester(testkit.Centered(func(c *ui.Context) {
-		RadioGroup(c, RadioGroupProps{}, func() {
-			Radio(c, &size, "s", "Small", RadioProps{})
-			Radio(c, &size, "m", "Medium", RadioProps{})
-			Radio(c, &size, "l", "Large", RadioProps{})
+	tt := ui.NewTester(testkit.Centered(func() {
+		RadioGroup(RadioGroupProps{}, func() {
+			Radio(&size, "s", "Small", RadioProps{})
+			Radio(&size, "m", "Medium", RadioProps{})
+			Radio(&size, "l", "Large", RadioProps{})
 		})
 	}), 400, 100)
 	if err := tt.Click("Large"); err != nil {
@@ -29,7 +30,7 @@ func TestRadioGroupSelectsOneValue(t *testing.T) {
 	}
 	l, _ := tt.Find("Large")
 	m, _ := tt.Find("Medium")
-	dot := func(r ui.Rect) (ui.Color, ui.Color) {
+	dot := func(r ui.Rect) (s.Color, s.Color) {
 		cx, cy := r.X-8-8, r.Y+r.H/2
 		return testkit.PixelAt(tt, 400, cx, cy), testkit.PixelAt(tt, 400, cx+5.5, cy)
 	}
@@ -44,10 +45,10 @@ func TestRadioGroupSelectsOneValue(t *testing.T) {
 func TestRadioDotScalesInAndOut(t *testing.T) {
 	tk := theme.Light()
 	size := "m"
-	tt := ui.NewTester(testkit.Centered(func(c *ui.Context) {
-		RadioGroup(c, RadioGroupProps{}, func() {
-			Radio(c, &size, "m", "Medium", RadioProps{})
-			Radio(c, &size, "l", "Large", RadioProps{})
+	tt := ui.NewTester(testkit.Centered(func() {
+		RadioGroup(RadioGroupProps{}, func() {
+			Radio(&size, "m", "Medium", RadioProps{})
+			Radio(&size, "l", "Large", RadioProps{})
 		})
 	}), 400, 100)
 	center := func(label string) (float32, float32) {

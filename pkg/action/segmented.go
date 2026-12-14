@@ -4,6 +4,7 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/motion"
 )
@@ -27,10 +28,13 @@ type SegmentedProps struct {
 
 type segmentedMatch struct{ selected *int }
 
-var segmentPress = ui.Animation{Duration: 120 * time.Millisecond, Ease: motion.EaseOut}
+var segmentPress = ui.Animate(&ui.Transition{
+	Animation: ui.Animation{Duration: 120 * time.Millisecond, Ease: motion.EaseOut},
+	Pose:      true, Colors: true,
+})
 
-func Segmented(c *ui.Context, selected *int, options []string, p SegmentedProps) ui.Element {
-	tk := theme.TokensOf(c)
+func Segmented(selected *int, options []string, p SegmentedProps) ui.Element {
+	tk := theme.TokensOf()
 	height, padding, fontSize := float32(32), float32(12), float32(13)
 	switch p.Size {
 	case theme.Small:
@@ -39,43 +43,44 @@ func Segmented(c *ui.Context, selected *int, options []string, p SegmentedProps)
 		height, padding, fontSize = 36, 16, 14
 	}
 
+	active := ui.NewSignal(*selected)
 	indicator := tk.BgElevated
-	parts := ui.SegmentedBase(c, selected, len(options))
-	track := parts.Track.Padding(3).Gap(4).Radius(tk.BorderRadiusLG)
+	parts := ui.SegmentedBase(active)
+	track := parts.Group.Style(s.Padding(3), s.Gap(4), s.Radius(tk.BorderRadiusLG), s.BorderWidth(1))
+	ui.Watch(active.Get, func(i, _ int) {
+		if i != *selected {
+			*selected = i
+			track.SetChanged()
+		}
+	})
 	if p.Variant == SegmentedOutlined {
-		track.Border(1, tk.BorderSecondary)
+		track.Style(s.BorderColor(tk.BorderSecondary))
 		indicator = tk.FillSecondary
 	} else {
-		track.Background(tk.BgLayout).Border(1, tk.FillQuaternary)
+		track.Style(s.Background(tk.BgLayout), s.BorderColor(tk.FillQuaternary))
 	}
 	if p.Block {
-		track.AlignSelf(ui.Stretch)
+		track.Style(s.AlignSelf(s.Stretch))
 	}
-
-	slide := ui.ElementTransition{Duration: 240 * time.Millisecond, Ease: motion.EaseOut, Match: segmentedMatch{selected}}
-
+	slide := ui.Animate(&ui.Transition{
+		Animation: ui.Animation{Duration: 240 * time.Millisecond, Ease: motion.EaseOut},
+		Position:  true, Size: true, Match: segmentedMatch{selected},
+	})
 	track.Children(func() {
 		for i, option := range options {
-			seg := parts.Segment(i).Height(height).PaddingX(padding).Radius(tk.BorderRadius).
-				FontSize(fontSize).FontWeight(500).Cursor(ui.CursorPointer)
+			seg := parts.Segment().Style(s.Height(height), s.Padding(0, padding), s.Radius(tk.BorderRadius),
+				s.FontSize(fontSize), s.FontWeight(500), s.Cursor(s.CursorPointer),
+				s.TextColor(tk.TextSecondary), s.Hover(s.TextColor(tk.Text)), s.Checked(s.TextColor(tk.Text)),
+				s.Pressed(s.Scale(0.98)), segmentPress)
 			if p.Block {
-				seg.Grow(1).Basis(0)
+				seg.Style(s.Grow(1), s.Basis(0))
 			}
-			text := tk.TextSecondary
-			if i == *selected || seg.Hovered() {
-				text = tk.Text
-			}
-			pose := ui.Pose{}
-			if seg.Pressed() {
-				pose.Scale = 0.98
-			}
-			seg.TextColor(text).AnimatePose(pose, segmentPress)
 			seg.Children(func() {
-				if i == *selected {
-					ui.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).
-						Radius(tk.BorderRadius).Background(indicator).ZIndex(-1).Transition(slide)
-				}
-				ui.Text(c, option).SingleLine()
+				ui.Show(func() bool { return active.Get() == i }, func() {
+					ui.Box().Style(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
+						s.Radius(tk.BorderRadius), s.Background(indicator), s.ZIndex(-1), slide)
+				})
+				ui.Text(option).Style(s.SingleLine(true))
 			})
 		}
 	})

@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -12,9 +13,9 @@ import (
 func day(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.Local) }
 
 func calendarTester(v *time.Time, p CalendarProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Children(func() { Calendar(c, v, p) })
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(style.Padding(20)).Children(func() { Calendar(v, p) })
 	}, 400, 460)
 }
 
@@ -35,7 +36,7 @@ func TestCalendarShowsTheMonthAndPicksADay(t *testing.T) {
 		t.Errorf("chosen day %+v, want filled with the text color", got)
 	}
 	b := role(t, tt, ui.RoleButton, "2026-11-15")
-	tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
+	tt.ClickAt(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2})
 	tt.Frame()
 	if !v.Equal(day(2026, time.November, 15)) {
 		t.Errorf("value %v after clicking the 15th", v)
@@ -52,7 +53,7 @@ func TestCalendarNavigatesMonthsAndYears(t *testing.T) {
 	tt := calendarTester(&v, CalendarProps{})
 	click := func(name string) {
 		b := role(t, tt, ui.RoleButton, name)
-		tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
+		tt.ClickAt(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2})
 		tt.Frame()
 	}
 	click("Next month")
@@ -85,16 +86,16 @@ func TestCalendarDisabledDatesAndToday(t *testing.T) {
 	v := day(2026, time.November, 8)
 	tt := calendarTester(&v, CalendarProps{DisabledDate: func(d time.Time) bool { return d.Weekday() == time.Sunday }})
 	b := role(t, tt, ui.RoleButton, "2026-11-15")
-	tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
+	tt.ClickAt(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2})
 	tt.Frame()
 	if !v.Equal(day(2026, time.November, 8)) {
 		t.Errorf("a disabled Sunday was chosen: %v", v)
 	}
 	b = role(t, tt, ui.RoleButton, "Today")
-	tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
+	tt.ClickAt(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2})
 	tt.Frame()
-	if y, m, d := v.Date(); y != tt.Now().Year() || m != tt.Now().Month() || d != tt.Now().Day() {
-		t.Errorf("Today chose %v, want %v", v, tt.Now())
+	if y, m, d := v.Date(); y != time.Unix(1_000_000, 0).Year() || m != time.Unix(1_000_000, 0).Month() || d != time.Unix(1_000_000, 0).Day() {
+		t.Errorf("Today chose %v, want %v", v, time.Unix(1_000_000, 0))
 	}
 }
 
@@ -102,7 +103,7 @@ func TestCalendarKeys(t *testing.T) {
 	v := day(2026, time.November, 30)
 	tt := calendarTester(&v, CalendarProps{})
 	b := role(t, tt, ui.RoleButton, "2026-11-30")
-	tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
+	tt.ClickAt(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2})
 	tt.Frame()
 	tt.Key(0, ui.KeyRight)
 	tt.Key(0, ui.KeyDown)
@@ -120,7 +121,7 @@ func TestCalendarKeys(t *testing.T) {
 	}
 }
 
-func role(t *testing.T, tt *ui.Tester, r ui.Role, name string) ui.Rect {
+func role(t *testing.T, tt *ui.Tester, r ui.AccessRole, name string) ui.Rect {
 	t.Helper()
 	info, ok := tt.AccessByRole(r, name)
 	if !ok {

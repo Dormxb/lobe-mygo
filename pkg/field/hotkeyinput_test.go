@@ -3,6 +3,7 @@ package field
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/display"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -10,11 +11,11 @@ import (
 
 func hotkeyInputTester(v *string, p HotkeyInputProps) *ui.Tester {
 	p.Platform = display.HotkeyOther
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Width(320).Children(func() {
-			HotkeyInput(c, v, p).Label("shortcut")
-			ui.Button(c, "Elsewhere")
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Padding(20), s.Width(320)).Children(func() {
+			HotkeyInput(v, p).Label("shortcut")
+			ui.Button("Elsewhere")
 		})
 	}, 400, 200)
 }

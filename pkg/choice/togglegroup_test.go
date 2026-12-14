@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -11,7 +12,7 @@ import (
 
 func toggleTester(sel *[]string, p ToggleGroupProps) *ui.Tester {
 	p.Items = []ToggleItem{{Value: "b", Label: "Bold"}, {Value: "i", Label: "Italic"}, {Value: "u", Label: "Underline"}}
-	return ui.NewTester(testkit.Centered(func(c *ui.Context) { ToggleGroup(c, sel, p) }), 400, 100)
+	return ui.NewTester(testkit.Centered(func() { ToggleGroup(sel, p) }), 400, 100)
 }
 
 func TestToggleGroupSingle(t *testing.T) {
@@ -48,7 +49,7 @@ func TestToggleGroupPressedLook(t *testing.T) {
 	tk := theme.Light()
 	sel := []string{"b"}
 	tt := toggleTester(&sel, ToggleGroupProps{})
-	tt.Move(0, 0)
+	tt.MoveTo(ui.Point{X: 0, Y: 0})
 	b, _ := tt.Find("Bold")
 	i, _ := tt.Find("Italic")
 	if got := testkit.PixelAt(tt, 400, b.X+3, b.Y+b.H/2); !testkit.Near(got, testkit.Over(tk.BgLayout, tk.FillSecondary)) {
@@ -65,10 +66,10 @@ func TestToggleGroupPressedLook(t *testing.T) {
 func TestToggleGroupHugsItsItems(t *testing.T) {
 	tk := theme.Light()
 	sel := []string{}
-	tt := ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Width(400).Children(func() {
-			ToggleGroup(c, &sel, ToggleGroupProps{Items: []ToggleItem{{Value: "a", Label: "A"}, {Value: "b", Label: "B"}}})
+	tt := ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Width(400)).Children(func() {
+			ToggleGroup(&sel, ToggleGroupProps{Items: []ToggleItem{{Value: "a", Label: "A"}, {Value: "b", Label: "B"}}})
 		})
 	}, 400, 100)
 	b, _ := tt.Find("B")

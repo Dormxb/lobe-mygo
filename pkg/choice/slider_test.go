@@ -4,15 +4,16 @@ import (
 	"math"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 func sliderTester(v *float64, p SliderProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(40, 50).Width(300).Children(func() { Slider(c, v, p).Label("volume") })
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Padding(40, 50), s.Width(300)).Children(func() { Slider(v, p).Label("volume") })
 	}, 300, 100)
 }
 
@@ -24,7 +25,7 @@ func TestSliderClickSetsValue(t *testing.T) {
 		t.Fatal("no slider")
 	}
 	r := info.Bounds
-	tt.ClickAt(r.X+4+(r.W-8)*0.75, r.Y+r.H/2)
+	tt.ClickAt(ui.Point{X: r.X + 4 + (r.W-8)*0.75, Y: r.Y + r.H/2})
 	tt.Frame()
 	if math.Abs(v-75) > 1.5 {
 		t.Errorf("value %v after clicking at 75%%, want 75", v)
@@ -36,7 +37,7 @@ func TestSliderStepSnaps(t *testing.T) {
 	tt := sliderTester(&v, SliderProps{Max: 10, Step: 5})
 	info, _ := tt.AccessByRole(ui.RoleSlider, "volume")
 	r := info.Bounds
-	tt.ClickAt(r.X+4+(r.W-8)*0.6, r.Y+r.H/2)
+	tt.ClickAt(ui.Point{X: r.X + 4 + (r.W-8)*0.6, Y: r.Y + r.H/2})
 	tt.Frame()
 	if v != 5 {
 		t.Errorf("value %v after clicking at 60%% of 0–10 in steps of 5, want 5", v)

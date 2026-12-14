@@ -3,6 +3,7 @@ package nav
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -10,9 +11,9 @@ import (
 
 func stepsTester(p StepsProps) *ui.Tester {
 	p.Items = []StepItem{{Title: "Account"}, {Title: "Profile", Description: "Name and avatar"}, {Title: "Done"}}
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Width(500).Children(func() { Steps(c, p) })
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Padding(20), s.Width(500)).Children(func() { Steps(p) })
 	}, 540, 200)
 }
 
@@ -53,12 +54,12 @@ func TestStepsVertical(t *testing.T) {
 
 func TestVerticalNavLeavesNoStrayElement(t *testing.T) {
 	sel := 0
-	tt := ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Row(c).Gap(16).Children(func() {
-			Steps(c, StepsProps{Vertical: true, Items: []StepItem{{Title: "One"}}})
-			Tabs(c, &sel, TabsProps{Vertical: true, Items: []TabItem{{Label: "Tab"}}}, nil)
-			ui.Box(c).Size(10, 10).Label("End")
+	tt := ui.NewTester(func() {
+		theme.Apply()
+		ui.Row().Style(s.Gap(16)).Children(func() {
+			Steps(StepsProps{Vertical: true, Items: []StepItem{{Title: "One"}}})
+			Tabs(&sel, TabsProps{Vertical: true, Items: []TabItem{{Label: "Tab"}}}, nil)
+			ui.Box().Style(s.Width(10), s.Height(10)).Label("End")
 		})
 	}, 400, 100)
 	one, _ := tt.Find("One")
@@ -74,13 +75,13 @@ func TestVerticalNavLeavesNoStrayElement(t *testing.T) {
 
 func TestCurrentStepLabelTakesPrimaryForeground(t *testing.T) {
 	light, dark := *theme.Light(), *theme.Dark()
-	light.Primary, dark.Primary = ui.Hex("#0559ff"), ui.Hex("#1e61e6")
+	light.Primary, dark.Primary = s.Hex("#0559ff"), s.Hex("#1e61e6")
 	light.PrimaryForeground, dark.PrimaryForeground = light.TextLightSolid, dark.TextLightSolid
 	cfg := theme.NewConfig(light, dark)
-	tt := ui.NewTester(func(c *ui.Context) {
-		cfg.Apply(c)
-		ui.Column(c).Padding(20).Width(500).Children(func() {
-			Steps(c, StepsProps{Current: 1, Items: []StepItem{{Title: "Account"}, {Title: "Profile"}, {Title: "Done"}}})
+	tt := ui.NewTester(func() {
+		cfg.Apply()
+		ui.Column().Style(s.Padding(20), s.Width(500)).Children(func() {
+			Steps(StepsProps{Current: 1, Items: []StepItem{{Title: "Account"}, {Title: "Profile"}, {Title: "Done"}}})
 		})
 	}, 540, 200)
 	for _, isDark := range []bool{false, true} {

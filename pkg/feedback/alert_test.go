@@ -4,17 +4,18 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 func alertTester(title string, p AlertProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Width(400).Padding(0).Children(func() {
-			Alert(c, title, p)
-			ui.Text(c, "after")
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Width(400), s.Padding(0)).Children(func() {
+			Alert(title, p)
+			ui.Text("after")
 		})
 	}, 400, 300)
 }
@@ -23,7 +24,7 @@ func TestAlertSoftTintsByType(t *testing.T) {
 	tk := theme.Light()
 	for _, c := range []struct {
 		typ    AlertType
-		accent ui.Color
+		accent s.Color
 		share  float32
 	}{{Info, tk.Info, 0.05}, {Success, tk.Success, 0.05}, {Warning, tk.Warning, 0.05}, {Error, tk.Error, 0.05}, {Secondary, tk.TextSecondary, 0.04}} {
 		tt := alertTester("Saved", AlertProps{Type: c.typ})
@@ -75,7 +76,7 @@ func TestAlertCloses(t *testing.T) {
 	if !ok {
 		t.Fatal("no Close button")
 	}
-	tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W/2, Y: info.Bounds.Y + info.Bounds.H/2})
 	tt.Advance(time.Second)
 	tt.Frame()
 	if !closed {
@@ -99,11 +100,11 @@ func TestSelectableAlertCopiesItsText(t *testing.T) {
 		if !ok {
 			t.Fatalf("no %q", text)
 		}
-		tt.RightClickAt(r.X+r.W/2, r.Y+r.H/2)
+		tt.RightClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 		if err := tt.ChooseMenuItem("Select All"); err != nil {
 			t.Fatalf("%q: %v (menu %q)", text, err, tt.Menu())
 		}
-		tt.RightClickAt(r.X+r.W/2, r.Y+r.H/2)
+		tt.RightClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 		if err := tt.ChooseMenuItem("Copy"); err != nil {
 			t.Fatal(err)
 		}
@@ -116,7 +117,7 @@ func TestSelectableAlertCopiesItsText(t *testing.T) {
 func TestAlertTextIsNotSelectableByDefault(t *testing.T) {
 	tt := alertTester("Saved", AlertProps{Description: "All changes are stored."})
 	r, _ := tt.Find("Saved")
-	tt.RightClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.RightClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 	if err := tt.ChooseMenuItem("Copy"); err == nil {
 		t.Error("a plain alert offered to copy its text")
 	}

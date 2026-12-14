@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -11,10 +12,10 @@ import (
 
 func accordionTester(open map[string]bool, p AccordionProps) *ui.Tester {
 	p.Items = []AccordionItem{{Key: "a", Title: "Billing"}, {Key: "b", Title: "Security"}, {Key: "c", Title: "Members"}}
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Width(440).Padding(0, 20).Children(func() {
-			Accordion(c, open, p, func(key string) { ui.Text(c, "Panel "+key) })
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(style.Width(440), style.Padding(0, 20)).Children(func() {
+			Accordion(open, p, func(key string) { ui.Text("Panel " + key) })
 		})
 	}, 440, 400)
 }

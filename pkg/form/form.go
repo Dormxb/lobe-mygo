@@ -5,6 +5,8 @@ import (
 	"reflect"
 	"sync"
 	"time"
+
+	"github.com/egoist/mygo/ui"
 )
 
 type ValidateOn int
@@ -57,38 +59,38 @@ func (f *Form[T]) ResetTo(values T) {
 }
 
 type asyncResult struct {
+	field *fieldState
 	name  string
 	token int
 	err   string
 }
 
 type fieldState struct {
-	p                FieldProps
-	last             any
-	seen, registered bool
-	err, server      string
-	touched, edited  bool
-	focused          bool
-	validating       bool
-	token            int
-	cancel           context.CancelFunc
+	p               FieldProps
+	last            any
+	err, server     string
+	touched, edited bool
+	focused         bool
+	validating      bool
+	token           int
+	cancel          context.CancelFunc
 }
 
 type host struct {
-	view          viewSettings
-	fields        map[string]*fieldState
-	order         []string
-	submitCount   int
-	submitting    bool
-	changed       bool
-	changePending bool
-	groupFields   int
-	wake          func()
-	mu            sync.Mutex
-	results       []asyncResult
-	dirty         func() bool
-	reset         func()
-	submit        func()
+	view        viewSettings
+	fields      map[string]*fieldState
+	order       []string
+	submitCount int
+	submitting  bool
+	changed     bool
+	groupFields int
+	wake        func()
+	revision    *ui.Signal[int]
+	mu          sync.Mutex
+	results     []asyncResult
+	dirty       func() bool
+	reset       func()
+	submit      func()
 }
 
 type viewSettings struct {
@@ -116,6 +118,7 @@ func (h *host) Error(name string) string {
 func (h *host) SetError(name, err string) {
 	fs := h.field(name)
 	fs.server = err
+	h.refresh()
 }
 
 // Validating reports whether a check of the field named name is still running.
@@ -131,6 +134,12 @@ func (h *host) field(name string) *fieldState {
 		h.fields[name] = fs
 	}
 	return fs
+}
+
+func (h *host) refresh() {
+	if h.revision != nil {
+		h.revision.Set(h.revision.Peek() + 1)
+	}
 }
 
 func (h *host) clear() {
@@ -177,6 +186,7 @@ func (h *host) run(name string, fs *fieldState) {
 	}
 	fs.validating = false
 	p := fs.p
+	p.Value = fieldValue(p.Value)
 	switch {
 	case p.Required && isEmpty(p.Value):
 		fs.err = p.RequiredText
@@ -207,7 +217,7 @@ func (h *host) run(name string, fs *fieldState) {
 			return
 		}
 		h.mu.Lock()
-		h.results = append(h.results, asyncResult{name: name, token: token, err: err})
+		h.results = append(h.results, asyncResult{field: fs, name: name, token: token, err: err})
 		h.mu.Unlock()
 		if wake != nil {
 			wake()
@@ -221,7 +231,7 @@ func (h *host) drain() {
 	h.results = nil
 	h.mu.Unlock()
 	for _, r := range results {
-		if fs := h.fields[r.name]; fs != nil && fs.token == r.token {
+		if fs := h.fields[r.name]; fs == r.field && fs.token == r.token {
 			fs.err, fs.validating = r.err, false
 		}
 	}
@@ -248,22 +258,35 @@ func (h *host) hasErrors() bool {
 func (h *host) validateAll() {
 	h.submitCount++
 	for _, name := range h.order {
-		fs := h.fields[name]
-		fs.touched = true
-		h.run(name, fs)
+		if fs := h.fields[name]; fs != nil {
+			h.observe(name, fs.focused)
+			fs.touched = true
+			h.run(name, fs)
+		}
 	}
 }
 
-func (h *host) observe(name string, p FieldProps, focused bool) *fieldState {
-	fs := h.field(name)
-	fs.p, fs.registered = p, true
-	h.order = append(h.order, name)
-	if !fs.seen {
-		fs.seen, fs.last, fs.focused = true, deepCopy(p.Value), focused
-		return fs
+func fieldValue(v any) any {
+	if current, ok := v.(func() any); ok {
+		return current()
 	}
-	if !reflect.DeepEqual(p.Value, fs.last) {
-		fs.last = deepCopy(p.Value)
+	return v
+}
+
+func (h *host) register(p FieldProps) {
+	fs := h.field(p.Name)
+	fs.p, fs.last = p, deepCopy(fieldValue(p.Value))
+	h.order = append(h.order, p.Name)
+}
+
+func (h *host) observe(name string, focused bool) {
+	fs := h.fields[name]
+	if fs == nil {
+		return
+	}
+	value := fieldValue(fs.p.Value)
+	if !reflect.DeepEqual(value, fs.last) {
+		fs.last = deepCopy(value)
 		fs.touched, fs.edited, fs.server = true, true, ""
 		h.changed = true
 		h.schedule(name, fs, onChange)
@@ -273,12 +296,11 @@ func (h *host) observe(name string, p FieldProps, focused bool) *fieldState {
 			}
 		}
 	}
-	if fs.focused && !focused {
+	if !focused {
 		fs.touched = true
 		h.schedule(name, fs, onBlur)
 	}
 	fs.focused = focused
-	return fs
 }
 
 func contains(list []string, s string) bool {

@@ -21,8 +21,8 @@ func checkboxBox(t *testing.T, tt *ui.Tester) ui.Rect {
 func TestCheckboxTogglesAndFills(t *testing.T) {
 	tk := theme.Light()
 	checked := false
-	tt := ui.NewTester(testkit.Centered(func(c *ui.Context) {
-		Checkbox(c, &checked, "Agree", CheckboxProps{})
+	tt := ui.NewTester(testkit.Centered(func() {
+		Checkbox(&checked, "Agree", CheckboxProps{})
 	}), 200, 100)
 	label, ok := tt.Find("Agree")
 	if !ok {
@@ -51,8 +51,8 @@ func TestCheckboxTogglesAndFills(t *testing.T) {
 func TestCheckboxIndeterminateFills(t *testing.T) {
 	tk := theme.Light()
 	checked := false
-	tt := ui.NewTester(testkit.Centered(func(c *ui.Context) {
-		Checkbox(c, &checked, "Agree", CheckboxProps{Indeterminate: true})
+	tt := ui.NewTester(testkit.Centered(func() {
+		Checkbox(&checked, "Agree", CheckboxProps{Indeterminate: true})
 	}), 200, 100)
 	b := checkboxBox(t, tt)
 	glyph := ui.Rect{X: b.X, Y: b.Y + (b.H-16)/2, W: 16, H: 16}

@@ -4,15 +4,16 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 func popoverTester(open *bool, p PopoverProps) *ui.Tester {
-	return ui.NewTester(testkit.Centered(func(c *ui.Context) {
-		anchor := ui.ButtonBase(c).Size(80, 32).Background(ui.RGB(200, 200, 200)).Label("Share")
-		Popover(c, anchor, open, p, func() { ui.Text(c, "Invite people") })
+	return ui.NewTester(testkit.Centered(func() {
+		anchor := ui.ButtonBase().Style(s.Width(80), s.Height(32), s.Background(s.RGB(200, 200, 200))).Label("Share")
+		Popover(anchor, open, p, func() { ui.Text("Invite people") })
 	}), 400, 300)
 }
 
@@ -22,7 +23,7 @@ func TestPopoverOpensFromItsAnchorAndClosesOutside(t *testing.T) {
 	if tt.HasText("Invite people") {
 		t.Fatal("content shows while closed")
 	}
-	tt.ClickAt(200, 150)
+	tt.ClickAt(ui.Point{X: 200, Y: 150})
 	tt.Advance(time.Second)
 	if !open {
 		t.Fatal("clicking the anchor did not open the popover")
@@ -34,7 +35,7 @@ func TestPopoverOpensFromItsAnchorAndClosesOutside(t *testing.T) {
 	if anchorTop := float32(150 - 16); r.Y+r.H > anchorTop-6-12 {
 		t.Errorf("content at %+v, want above the anchor past the 6 DIP gap and 12 DIP padding", r)
 	}
-	tt.ClickAt(10, 290)
+	tt.ClickAt(ui.Point{X: 10, Y: 290})
 	tt.Advance(time.Second)
 	if open {
 		t.Error("pressing outside did not close the popover")
@@ -45,13 +46,12 @@ func TestPopoverClosesWhenItsAnchorIsClickedAgainOrEscape(t *testing.T) {
 	open := true
 	tt := popoverTester(&open, PopoverProps{Placement: Bottom})
 	tt.Advance(time.Second)
-	tt.ClickAt(200, 150)
+	tt.ClickAt(ui.Point{X: 200, Y: 150})
 	tt.Advance(time.Second)
 	if open {
 		t.Fatal("clicking the anchor of an open popover did not close it")
 	}
-	open = true
-	tt.Frame()
+	clickText(t, tt, "Share")
 	tt.Key(0, ui.KeyEscape)
 	tt.Advance(time.Second)
 	if open {
@@ -96,14 +96,14 @@ func TestPopoverAnimatesOutAfterClosing(t *testing.T) {
 
 func TestPopoverPanelTakesTheWindowsConfig(t *testing.T) {
 	light, dark := *theme.Light(), *theme.Dark()
-	light.BgElevated = ui.Hex("#f2f4f8")
+	light.BgElevated = s.Hex("#f2f4f8")
 	cfg := theme.NewConfig(light, dark)
 	open := true
-	tt := ui.NewTester(func(c *ui.Context) {
-		cfg.Apply(c)
-		ui.Column(c).Fill().Center().Padding(20).Children(func() {
-			anchor := ui.ButtonBase(c).Size(80, 32).Background(ui.RGB(200, 200, 200)).Label("Share")
-			Popover(c, anchor, &open, PopoverProps{Placement: Bottom}, func() { ui.Text(c, "Invite people") })
+	tt := ui.NewTester(func() {
+		cfg.Apply()
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(20)).Children(func() {
+			anchor := ui.ButtonBase().Style(s.Width(80), s.Height(32), s.Background(s.RGB(200, 200, 200))).Label("Share")
+			Popover(anchor, &open, PopoverProps{Placement: Bottom}, func() { ui.Text("Invite people") })
 		})
 	}, 400, 300)
 	tt.Advance(time.Second)

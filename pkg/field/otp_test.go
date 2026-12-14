@@ -3,6 +3,7 @@ package field
 import (
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
@@ -10,10 +11,10 @@ import (
 func TestInputOTPFillsCells(t *testing.T) {
 	v := ""
 	var done []string
-	tt := ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Children(func() {
-			InputOTP(c, &v, InputOTPProps{Length: 4, OnComplete: func(s string) { done = append(done, s) }}).Label("code")
+	tt := ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(style.Padding(20)).Children(func() {
+			InputOTP(&v, InputOTPProps{Length: 4, OnComplete: func(s string) { done = append(done, s) }}).Label("code")
 		})
 	}, 400, 200)
 	tt.Click("code")

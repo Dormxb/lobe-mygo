@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
@@ -16,12 +17,12 @@ type sortApp struct {
 }
 
 func sortTester(a *sortApp) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Width(300).Children(func() {
-			SortableList(c, &a.items, func(s string) string { return s }, a.p, func(s string, handle func()) {
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(style.Padding(20), style.Width(300)).Children(func() {
+			SortableList(&a.items, func(s string) string { return s }, a.p, func(s string, handle func()) {
 				handle()
-				ui.Text(c, "Item "+s).Grow(1)
+				ui.Text("Item " + s).Style(style.Grow(1))
 			}).Label("list")
 		})
 	}, 400, 400)
@@ -70,15 +71,15 @@ func TestSortableListRendersRowsWithHandles(t *testing.T) {
 
 func dragHandle(tt *ui.Tester, h ui.AccessInfo, dy float32, release bool) {
 	x, y := h.Bounds.X+h.Bounds.W/2, h.Bounds.Y+h.Bounds.H/2
-	tt.Press(x, y)
+	tt.Press(ui.Point{X: x, Y: y}, 0)
 	for i := 1; i <= 10; i++ {
-		tt.Move(x, y+dy*float32(i)/10)
+		tt.MoveTo(ui.Point{X: x, Y: y + dy*float32(i)/10})
 		tt.Advance(16 * time.Millisecond)
 	}
 	tt.Advance(time.Second)
 	tt.Frame()
 	if release {
-		tt.Release(x, y+dy)
+		tt.Release(ui.Point{X: x, Y: y + dy})
 		tt.Advance(time.Second)
 		tt.Frame()
 	}
@@ -129,7 +130,7 @@ func TestSortableListMakesRoomWhileDragging(t *testing.T) {
 	if !slices.Equal(a.items, []string{"a", "b", "c", "d"}) {
 		t.Errorf("items %v changed before the drop", a.items)
 	}
-	list, _ := tt.Access("list")
+	list, _ := tt.AccessNamed("list")
 	var bNow ui.Rect
 	for _, n := range tt.AccessAll() {
 		if n.Name == "Item b" && n.Bounds.Y >= list.Bounds.Y {
@@ -157,7 +158,7 @@ func TestSortableListKeyboard(t *testing.T) {
 	a := &sortApp{items: []string{"a", "b", "c", "d"}}
 	tt := sortTester(a)
 	hs := handles(tt)
-	tt.ClickAt(hs[1].Bounds.X+hs[1].Bounds.W/2, hs[1].Bounds.Y+hs[1].Bounds.H/2)
+	tt.ClickAt(ui.Point{X: hs[1].Bounds.X + hs[1].Bounds.W/2, Y: hs[1].Bounds.Y + hs[1].Bounds.H/2})
 	tt.Frame()
 	tt.Key(0, ui.KeySpace)
 	tt.Key(0, ui.KeyDown)
@@ -183,7 +184,7 @@ func TestSortableListVariants(t *testing.T) {
 	a := &sortApp{items: []string{"a", "b"}, p: SortableListProps{Variant: SortableOutlined}}
 	tt := sortTester(a)
 	hs := handles(tt)
-	list, _ := tt.Access("list")
+	list, _ := tt.AccessNamed("list")
 	if hs[0].Bounds.X != list.Bounds.X+5 {
 		t.Errorf("outlined: handle at %v, want the border and 4 in from %v", hs[0].Bounds.X, list.Bounds.X)
 	}
@@ -193,14 +194,14 @@ func TestSortableListVariants(t *testing.T) {
 	a = &sortApp{items: []string{"a", "b"}, p: SortableListProps{Variant: SortableFilled}}
 	tt = sortTester(a)
 	hs = handles(tt)
-	list, _ = tt.Access("list")
+	list, _ = tt.AccessNamed("list")
 	if got := testkit.PixelAt(tt, 400, list.Bounds.X+list.Bounds.W-5, hs[0].Bounds.Y+hs[0].Bounds.H/2); !testkit.Near(got, testkit.Over(tk.BgLayout, tk.FillTertiary)) {
 		t.Errorf("filled row %+v, want the fill", got)
 	}
 	a = &sortApp{items: []string{"a", "b"}}
 	tt = sortTester(a)
 	hs = handles(tt)
-	list, _ = tt.Access("list")
+	list, _ = tt.AccessNamed("list")
 	if hs[0].Bounds.X != list.Bounds.X {
 		t.Errorf("borderless: handle at %v, want flush with %v", hs[0].Bounds.X, list.Bounds.X)
 	}
@@ -259,7 +260,7 @@ func TestSortableListKeyboardMovesUp(t *testing.T) {
 	a := &sortApp{items: []string{"a", "b", "c", "d"}}
 	tt := sortTester(a)
 	hs := handles(tt)
-	tt.ClickAt(hs[2].Bounds.X+hs[2].Bounds.W/2, hs[2].Bounds.Y+hs[2].Bounds.H/2)
+	tt.ClickAt(ui.Point{X: hs[2].Bounds.X + hs[2].Bounds.W/2, Y: hs[2].Bounds.Y + hs[2].Bounds.H/2})
 	tt.Frame()
 	tt.Key(0, ui.KeySpace)
 	tt.Key(0, ui.KeyUp)
@@ -281,7 +282,7 @@ func TestSortableListDropsWithoutMovingRowsTwice(t *testing.T) {
 	top := rowOf(t, tt, "a").Y
 	dragHandle(tt, hs[0], pitch*2, false)
 	x, y := hs[0].Bounds.X+hs[0].Bounds.W/2, hs[0].Bounds.Y+hs[0].Bounds.H/2+pitch*2
-	tt.Release(x, y)
+	tt.Release(ui.Point{X: x, Y: y})
 	tt.Frame()
 	tt.Advance(50 * time.Millisecond)
 	tt.Frame()

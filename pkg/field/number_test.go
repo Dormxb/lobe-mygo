@@ -3,27 +3,28 @@ package field
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 func numberTester(v *float64, p InputNumberProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Children(func() {
-			InputNumber(c, v, p).Label("count")
-			ui.Button(c, "Elsewhere")
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Padding(20)).Children(func() {
+			InputNumber(v, p).Label("count")
+			ui.Button("Elsewhere")
 		})
 	}, 400, 200)
 }
 
-func clickRole(t *testing.T, tt *ui.Tester, role ui.Role, name string) {
+func clickRole(t *testing.T, tt *ui.Tester, role ui.AccessRole, name string) {
 	t.Helper()
 	info, ok := tt.AccessByRole(role, name)
 	if !ok {
 		t.Fatalf("no %v %q", role, name)
 	}
-	tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W/2, Y: info.Bounds.Y + info.Bounds.H/2})
 	tt.Frame()
 }
 
@@ -64,9 +65,9 @@ func TestInputNumberControlsStep(t *testing.T) {
 
 func TestInputPasswordHidesUntilShown(t *testing.T) {
 	v := "hunter2"
-	tt := ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Children(func() { InputPassword(c, &v, InputProps{}).Label("password") })
+	tt := ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Padding(20)).Children(func() { InputPassword(&v, InputProps{}).Label("password") })
 	}, 400, 200)
 	shown := func() string { info, _ := tt.AccessByRole(ui.RoleTextField, "password"); return info.Value }
 	if shown() == "hunter2" {

@@ -3,14 +3,15 @@ package field
 import (
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 func editableTester(v *string, editing *bool, p EditableTextProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Width(360).Children(func() { EditableText(c, v, editing, p) })
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(style.Padding(20), style.Width(360)).Children(func() { EditableText(v, editing, p) })
 	}, 400, 200)
 }
 

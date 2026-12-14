@@ -3,21 +3,22 @@ package choice
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/internal/testkit"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 func rateTester(v *float64, p RateProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Children(func() { Rate(c, v, p).Label("rating") })
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(s.Padding(20)).Children(func() { Rate(v, p).Label("rating") })
 	}, 300, 100)
 }
 
-func star(tt *ui.Tester, i int, at float32) (float32, float32) {
+func star(tt *ui.Tester, i int, at float32) ui.Point {
 	info, _ := tt.AccessByRole(ui.RoleSlider, "rating")
-	return info.Bounds.X + float32(i)*30 + 20*at, info.Bounds.Y + 10
+	return ui.Point{X: info.Bounds.X + float32(i)*30 + 20*at, Y: info.Bounds.Y + 10}
 }
 
 func TestRateClicksSetValue(t *testing.T) {
@@ -50,7 +51,7 @@ func TestRateFillsStarsAndPreviewsOnHover(t *testing.T) {
 	if got := starPixel(tt, 3, 0.5); testkit.Near(got, tk.Warning) {
 		t.Error("4th star filled at 2")
 	}
-	tt.Move(star(tt, 3, 0.5))
+	tt.MoveTo(star(tt, 3, 0.5))
 	tt.Frame()
 	if got := starPixel(tt, 3, 0.5); !testkit.Near(got, tk.Warning) {
 		t.Errorf("4th star under the pointer %+v, want the preview fill", got)
@@ -60,9 +61,9 @@ func TestRateFillsStarsAndPreviewsOnHover(t *testing.T) {
 	}
 }
 
-func starPixel(tt *ui.Tester, i int, at float32) ui.Color {
-	x, y := star(tt, i, at)
-	return testkit.PixelAt(tt, 300, x, y)
+func starPixel(tt *ui.Tester, i int, at float32) s.Color {
+	atPoint := star(tt, i, at)
+	return testkit.PixelAt(tt, 300, atPoint.X, atPoint.Y)
 }
 
 func TestRateKeys(t *testing.T) {

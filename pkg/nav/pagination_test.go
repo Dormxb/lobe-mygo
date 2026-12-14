@@ -4,24 +4,25 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 func pagerTester(cur *int, p PaginationProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Children(func() { Pagination(c, cur, p) })
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(style.Padding(20)).Children(func() { Pagination(cur, p) })
 	}, 600, 100)
 }
 
-func clickRole(t *testing.T, tt *ui.Tester, r ui.Role, name string) {
+func clickRole(t *testing.T, tt *ui.Tester, r ui.AccessRole, name string) {
 	t.Helper()
 	info, ok := tt.AccessByRole(r, name)
 	if !ok {
 		t.Fatalf("no %v %q; texts %q", r, name, tt.Texts())
 	}
-	tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W/2, Y: info.Bounds.Y + info.Bounds.H/2})
 	tt.Frame()
 }
 

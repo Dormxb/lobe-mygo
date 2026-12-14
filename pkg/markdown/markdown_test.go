@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
@@ -32,7 +33,7 @@ func TestThemeDefaultVariant(t *testing.T) {
 		th.TableCellPadding != [2]float32{1, 0.75} {
 		t.Errorf("code %+v, table %+v/%+v/%v", th.CodeBackground, th.TableBorder, th.TableHeader, th.TableCellPadding)
 	}
-	if th.Alerts != [5]ui.Color{tk.Info, tk.Success, tk.Purple, tk.Warning, tk.Error} {
+	if th.Alerts != [5]style.Color{tk.Info, tk.Success, tk.Purple, tk.Warning, tk.Error} {
 		t.Errorf("alerts %+v", th.Alerts)
 	}
 }
@@ -56,10 +57,10 @@ const doc = "# Title\n\nSome **bold** text and a [link](https://lobehub.com).\n\
 	"```go\npackage main\n\nfunc main() {}\n```\n\n```sh\nnpm i @lobehub/ui\n```\n"
 
 func mdTester(src string, p MarkdownProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Children(func() {
-			Markdown(c, src, p)
+	return ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(style.Padding(20)).Children(func() {
+			Markdown(src, p)
 		})
 	}, 600, 600)
 }
@@ -128,7 +129,7 @@ func TestMarkdownOnLink(t *testing.T) {
 	if !ok {
 		t.Fatal("no link")
 	}
-	tt.ClickAt(info.Bounds.X+5, info.Bounds.Y+info.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: info.Bounds.X + 5, Y: info.Bounds.Y + info.Bounds.H/2})
 	tt.Advance(time.Second)
 	tt.Frame()
 	if got != "https://lobehub.com" {
@@ -151,17 +152,19 @@ func TestMarkdownCodeFollowsTextSize(t *testing.T) {
 }
 
 func TestMarkdownThemeFollowsPropsChanges(t *testing.T) {
-	p := MarkdownProps{}
-	tt := ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		ui.Column(c).Padding(20).Children(func() { Markdown(c, "# Title\n\nText", p) })
+	variant := ui.NewSignal(Default)
+	tt := ui.NewTester(func() {
+		theme.Apply()
+		ui.Column().Style(style.Padding(20)).Children(func() {
+			ui.DynamicOn(variant.Get, func(value Variant) { Markdown("# Title\n\nText", MarkdownProps{Variant: value}) })
+		})
 	}, 600, 600)
 	h := func() float32 {
 		info, _ := tt.AccessByRole(ui.RoleHeading, "Title")
 		return info.Bounds.H
 	}
 	before := h()
-	p.Variant = Chat
+	variant.Set(Chat)
 	tt.Frame()
 	if after := h(); after >= before*0.7 {
 		t.Errorf("heading %v tall after switching to Chat, %v before", after, before)

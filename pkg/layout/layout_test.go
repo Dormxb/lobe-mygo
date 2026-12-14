@@ -3,27 +3,28 @@ package layout
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 func layoutTester(p LayoutProps, body float32) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
+	return ui.NewTester(func() {
+		theme.Apply()
 		q := p
 		if p.Header != nil {
-			q.Header = func() { ui.Box(c).Fill().Label("header") }
+			q.Header = func() { ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)).Label("header") }
 		}
 		if p.Sidebar != nil {
-			q.Sidebar = func() { ui.Text(c, "Side") }
+			q.Sidebar = func() { ui.Text("Side") }
 		}
 		if p.Toc != nil {
-			q.Toc = func() { ui.Text(c, "Toc") }
+			q.Toc = func() { ui.Text("Toc") }
 		}
 		if p.Footer != nil {
-			q.Footer = func() { ui.Box(c).Height(40).Label("footer") }
+			q.Footer = func() { ui.Box().Style(s.Height(40)).Label("footer") }
 		}
-		Layout(c, q, func() { ui.Box(c).Height(body).Label("content") })
+		Layout(q, func() { ui.Box().Style(s.Height(body)).Label("content") })
 	}, 1000, 600)
 }
 
@@ -31,7 +32,7 @@ var allSlots = LayoutProps{Header: func() {}, Sidebar: func() {}, Toc: func() {}
 
 func bounds(t *testing.T, tt *ui.Tester, name string) ui.Rect {
 	t.Helper()
-	info, ok := tt.Access(name)
+	info, ok := tt.AccessNamed(name)
 	if !ok {
 		t.Fatalf("no %s", name)
 	}
@@ -82,7 +83,7 @@ func TestLayoutHeaderHeightAndAsideWidth(t *testing.T) {
 func TestLayoutScrollsUnderAFixedHeader(t *testing.T) {
 	tt := layoutTester(allSlots, 2000)
 	before := bounds(t, tt, "content")
-	tt.Scroll(500, 300, 0, 400)
+	tt.Scroll(ui.Point{X: 500, Y: 300}, 0, 400)
 	tt.Frame()
 	after := bounds(t, tt, "content")
 	if after.Y >= before.Y {
@@ -136,14 +137,14 @@ func TestLayoutAsideWidthBoundsTheDrag(t *testing.T) {
 }
 
 func TestLayoutSidebarScrollsOnItsOwn(t *testing.T) {
-	tt := ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c)
-		Layout(c, LayoutProps{Sidebar: func() {
-			ui.Text(c, "Side")
-			ui.Box(c).Height(2000)
-		}}, func() { ui.Box(c).Height(300).Label("content") })
+	tt := ui.NewTester(func() {
+		theme.Apply()
+		Layout(LayoutProps{Sidebar: func() {
+			ui.Text("Side")
+			ui.Box().Style(s.Height(2000))
+		}}, func() { ui.Box().Style(s.Height(300)).Label("content") })
 	}, 1000, 600)
-	tt.Scroll(100, 300, 0, 400)
+	tt.Scroll(ui.Point{X: 100, Y: 300}, 0, 400)
 	tt.Frame()
 	if side, _ := tt.Find("Side"); side.H > 0 && side.Y >= 0 {
 		t.Errorf("sidebar text at %+v after scrolling the sidebar, want scrolled away", side)
