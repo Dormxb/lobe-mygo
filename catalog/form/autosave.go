@@ -18,7 +18,7 @@ type Agent struct {
 
 var (
 	agentForm = form.New(Agent{Name: "Translator", Stream: true})
-	saved     = "Not changed yet"
+	saved     = ui.NewSignal("Not changed yet")
 	settings  = form.New(Agent{Name: "Writer"})
 )
 
@@ -28,14 +28,14 @@ func Autosave() {
 		ui.Column().Key("autosave").Style(s.Width(340), s.Gap(8)).Children(func() {
 			f := agentForm
 			form.View(f, form.Props[Agent]{ChangeDebounce: 500 * time.Millisecond, OnValuesChange: func(a Agent) {
-				saved = "Saved “" + a.Name + "” at " + time.Now().Format("15:04:05")
+				saved.Set("Saved “" + a.Name + "” at " + time.Now().Format("15:04:05"))
 			}}, func() {
 				form.Group(f, form.GroupProps{Title: "Auto-save"}, func() {
-					form.Field(f, form.FieldProps{Name: "name", Label: "Name", Value: f.Values.Name}, func() {
-						field.Input(&f.Values.Name, field.InputProps{}).Style(s.Width(160))
+					form.Field(f, form.FieldProps{Name: "name", Label: "Name", Value: func() any { return f.Values.Name }}, func() {
+						field.Input(&f.Values.Name, field.InputProps{}).OnChange(func() { f.FieldChanged("name") }).Style(s.Width(160))
 					})
-					form.Field(f, form.FieldProps{Name: "stream", Label: "Stream replies", Value: f.Values.Stream}, func() {
-						choice.Switch(&f.Values.Stream, choice.SwitchProps{})
+					form.Field(f, form.FieldProps{Name: "stream", Label: "Stream replies", Value: func() any { return f.Values.Stream }}, func() {
+						choice.Switch(&f.Values.Stream, choice.SwitchProps{}).OnChange(func() { f.FieldChanged("stream") })
 					})
 				})
 			})
@@ -45,8 +45,8 @@ func Autosave() {
 			f := settings
 			form.View(f, form.Props[Agent]{OnSubmit: func(Agent) error { return nil }}, func() {
 				form.Group(f, form.GroupProps{Title: "Floating footer"}, func() {
-					form.Field(f, form.FieldProps{Name: "name", Label: "Name", Desc: "Edit to show the footer", Value: f.Values.Name}, func() {
-						field.Input(&f.Values.Name, field.InputProps{}).Style(s.Width(160))
+					form.Field(f, form.FieldProps{Name: "name", Label: "Name", Desc: "Edit to show the footer", Value: func() any { return f.Values.Name }}, func() {
+						field.Input(&f.Values.Name, field.InputProps{}).OnChange(func() { f.FieldChanged("name") }).Style(s.Width(160))
 					})
 				})
 				form.SubmitFooter(f, form.SubmitFooterProps{Float: true, Texts: form.FooterTexts{Submit: "Save"}})

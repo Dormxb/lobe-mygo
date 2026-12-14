@@ -25,16 +25,18 @@ func Basic() {
 			return nil
 		}}, func() {
 			form.Group(f, form.GroupProps{Title: "Profile", Icon: lucide.Settings()}, func() {
-				form.Field(f, form.FieldProps{Name: "name", Label: "Name", Desc: "Shown to other members", Required: true, Value: f.Values.Name}, func() {
-					field.Input(&f.Values.Name, field.InputProps{Invalid: f.Error("name") != ""}).Style(s.Width(240))
+				form.Field(f, form.FieldProps{Name: "name", Label: "Name", Desc: "Shown to other members", Required: true, Value: func() any { return f.Values.Name }}, func() {
+					field.Input(&f.Values.Name, field.InputProps{Invalid: f.Error("name") != ""}).
+						OnChange(func() { f.FieldChanged("name") }).Style(s.Width(240))
 				})
-				form.Field(f, form.FieldProps{Name: "bio", Label: "Bio", Value: f.Values.Bio}, func() {
-					field.TextArea(&f.Values.Bio, field.TextAreaProps{Placeholder: "Introduce yourself", MinRows: 2, MaxRows: 4}).Style(s.Width(320))
+				form.Field(f, form.FieldProps{Name: "bio", Label: "Bio", Value: func() any { return f.Values.Bio }}, func() {
+					field.TextArea(&f.Values.Bio, field.TextAreaProps{Placeholder: "Introduce yourself", MinRows: 2, MaxRows: 4}).
+						OnChange(func() { f.FieldChanged("bio") }).Style(s.Width(320))
 				})
 			})
 			form.Group(f, form.GroupProps{Title: "Labs", Icon: lucide.Sparkles()}, func() {
-				form.Field(f, form.FieldProps{Name: "beta", Label: "Beta features", Tag: "beta", Desc: "Enable experimental features", Value: f.Values.Beta}, func() {
-					choice.Switch(&f.Values.Beta, choice.SwitchProps{})
+				form.Field(f, form.FieldProps{Name: "beta", Label: "Beta features", Tag: "beta", Desc: "Enable experimental features", Value: func() any { return f.Values.Beta }}, func() {
+					choice.Switch(&f.Values.Beta, choice.SwitchProps{}).OnChange(func() { f.FieldChanged("beta") })
 				})
 			})
 			form.SubmitFooter(f, form.SubmitFooterProps{})

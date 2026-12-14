@@ -38,10 +38,10 @@ func newHarness(t *testing.T, p Props[profile]) *harness {
 		ui.Column().Style(s.Padding(20), s.Width(600)).Children(func() {
 			View(h.f, p, func() {
 				Group(h.f, GroupProps{Title: "Profile"}, func() {
-					Field(h.f, FieldProps{Name: "name", Label: "Name", Desc: "Shown to other members", Required: true, Value: h.f.Values.Name}, func() {
-						field.Input(&h.f.Values.Name, field.InputProps{Placeholder: "Name"}).Label("name input")
+					Field(h.f, FieldProps{Name: "name", Label: "Name", Desc: "Shown to other members", Required: true, Value: func() any { return h.f.Values.Name }}, func() {
+						field.Input(&h.f.Values.Name, field.InputProps{Placeholder: "Name"}).OnChange(func() { h.f.FieldChanged("name") }).Label("name input")
 					})
-					Field(h.f, FieldProps{Name: "email", Label: "Email", Value: h.f.Values.Email,
+					Field(h.f, FieldProps{Name: "email", Label: "Email", Value: func() any { return h.f.Values.Email },
 						Validate: func() string {
 							if h.f.Values.Email != "" && !strings.Contains(h.f.Values.Email, "@") {
 								return "Not an email"
@@ -54,7 +54,7 @@ func newHarness(t *testing.T, p Props[profile]) *harness {
 							}
 							return ""
 						}}, func() {
-						field.Input(&h.f.Values.Email, field.InputProps{Placeholder: "Email"}).Label("email input")
+						field.Input(&h.f.Values.Email, field.InputProps{Placeholder: "Email"}).OnChange(func() { h.f.FieldChanged("email") }).Label("email input")
 					})
 				})
 				SubmitFooter(h.f, SubmitFooterProps{})
@@ -75,10 +75,24 @@ func (h *harness) focus(label string) {
 }
 
 func (h *harness) settle() {
-	for i := 0; i < 20; i++ {
-		h.tt.Advance(100 * time.Millisecond)
+	h.t.Helper()
+	h.tt.Advance(time.Second)
+	deadline := time.Now().Add(time.Second)
+	for h.f.Validating("email") && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
 		h.tt.Frame()
 	}
+	if h.f.Validating("email") {
+		h.t.Fatal("email validation did not finish")
+	}
+}
+
+func (h *harness) clearName() {
+	h.focus("name input")
+	for range len(h.f.Values.Name) {
+		h.tt.Key(0, ui.KeyBackspace)
+	}
+	h.tt.Frame()
 }
 
 func (h *harness) click(name string) {
@@ -102,7 +116,7 @@ func TestFieldLayoutAndRequiredMark(t *testing.T) {
 	if desc.Y < label.Y+label.H-0.5 || desc.X != label.X {
 		t.Errorf("description %v not under label %v", desc, label)
 	}
-	if input.X < label.X+label.W || abs(input.X+input.W+12+1-580) > 1 {
+	if input.W <= 0 || input.X < label.X+label.W || abs(input.X+input.W+12+1-580) > 1 {
 		t.Errorf("control %v: want it ending at the form's right edge, right of the label", input)
 	}
 	title, _ := h.tt.Find("Profile")
@@ -144,8 +158,7 @@ func TestRequiredShowsOnBlurAfterAnEdit(t *testing.T) {
 
 func TestSubmitValidatesEverything(t *testing.T) {
 	h := newHarness(t, Props[profile]{})
-	h.f.Values.Name = ""
-	h.tt.Frame()
+	h.clearName()
 	h.click("Submit")
 	if len(h.submitted) != 0 || !h.tt.HasText("This field is required") {
 		t.Fatalf("submitted %v texts %q, want blocked by the empty name", h.submitted, h.tt.Texts())
@@ -168,7 +181,7 @@ func TestAsyncValidationAndDirtyFooter(t *testing.T) {
 		t.Error("unsaved before any change")
 	}
 	h.focus("email input")
-	h.tt.Type("admin@x.io")
+	h.tt.Type("admin" + "@x.io")
 	h.tt.Frame()
 	if !h.tt.HasText("Unsaved changes") || !h.f.IsDirty() {
 		t.Errorf("after typing: %q, want the unsaved notice", h.tt.Texts())
@@ -209,8 +222,7 @@ func TestValuesChangeDebounces(t *testing.T) {
 
 func TestErrorTextColorAndPlacement(t *testing.T) {
 	h := newHarness(t, Props[profile]{})
-	h.f.Values.Name = ""
-	h.tt.Frame()
+	h.clearName()
 	h.click("Submit")
 	msg, ok := h.tt.Find("This field is required")
 	input, _ := h.tt.Find("name input")
@@ -263,17 +275,17 @@ func TestDepsRecheckDependentFields(t *testing.T) {
 		theme.Apply()
 		ui.Column().Style(s.Padding(20), s.Width(600)).Children(func() {
 			View(f, Props[signup]{}, func() {
-				Field(f, FieldProps{Name: "password", Label: "Password", Value: f.Values.Password}, func() {
-					field.Input(&f.Values.Password, field.InputProps{}).Label("password input")
+				Field(f, FieldProps{Name: "password", Label: "Password", Value: func() any { return f.Values.Password }}, func() {
+					field.Input(&f.Values.Password, field.InputProps{}).OnChange(func() { f.FieldChanged("password") }).Label("password input")
 				})
-				Field(f, FieldProps{Name: "confirm", Label: "Confirm", Value: f.Values.Confirm, Deps: []string{"password"},
+				Field(f, FieldProps{Name: "confirm", Label: "Confirm", Value: func() any { return f.Values.Confirm }, Deps: []string{"password"},
 					Validate: func() string {
 						if f.Values.Confirm != f.Values.Password {
 							return "Mismatch"
 						}
 						return ""
 					}}, func() {
-					field.Input(&f.Values.Confirm, field.InputProps{}).Label("confirm input")
+					field.Input(&f.Values.Confirm, field.InputProps{}).OnChange(func() { f.FieldChanged("confirm") }).Label("confirm input")
 				})
 			})
 		})

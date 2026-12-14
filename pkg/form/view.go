@@ -100,8 +100,12 @@ func View[T any](f *Form[T], p Props[T], content func()) ui.Element {
 	h.order = h.order[:0]
 	h.groupFields = 0
 	h.dirty = f.IsDirty
-	h.reset = func() {
-		f.Reset()
+	h.reset = f.Reset
+	h.resetView = func() {
+		if cancelChange != nil {
+			cancelChange()
+			cancelChange = nil
+		}
 		h.order = h.order[:0]
 		h.groupFields = 0
 		reset.Set(reset.Peek() + 1)
@@ -116,6 +120,8 @@ func View[T any](f *Form[T], p Props[T], content func()) ui.Element {
 		if cancelChange != nil {
 			cancelChange()
 		}
+		h.wake, h.reset, h.resetView, h.submit = nil, nil, nil, nil
+		h.revision = nil
 		h.clear()
 	})
 
@@ -138,7 +144,9 @@ type FieldProps struct {
 	// Label and Desc show beside the control, or above it in a vertical layout; Tag adds a small
 	// tag after the label.
 	Label, Desc, Tag string
-	// Value is the field's value for validation. A func() any returns its current value.
+	// Value is the field's value for validation. Use a func() any to read the current value.
+	// The form watches signals read by the getter. For plain Go values, notify the form with
+	// FieldChanged after the control writes the value.
 	Value any
 	// Required errs while Value is empty: "", nil, or an empty slice or map. RequiredText
 	// replaces "This field is required".
@@ -210,26 +218,21 @@ func Field(f Host, p FieldProps, control func()) ui.Element {
 			if p.RequiredText == "" {
 				p.RequiredText = l10n.Text("formRequired")
 			}
-			h.register(p)
-			col.OnFocusLeave(func() {
-				h.observe(p.Name, false)
-				if h.wake != nil {
-					h.wake()
-				}
-			})
+			registered := h.register(p)
+			col.OnFocusLeave(func() { h.checkEdit(p.Name, onBlur) })
 			ui.OnCleanup(func() {
-				if fs := h.fields[p.Name]; fs != nil && fs.cancel != nil {
-					fs.cancel()
+				if h.fields[p.Name] != registered {
+					return
+				}
+				if registered.cancel != nil {
+					registered.cancel()
 				}
 				delete(h.fields, p.Name)
 				h.order = slices.DeleteFunc(h.order, func(name string) bool { return name == p.Name })
 			})
 			if current, ok := p.Value.(func() any); ok {
 				ui.WatchFunc(current, func(_, _ any) {
-					h.observe(p.Name, true)
-					if h.wake != nil {
-						h.wake()
-					}
+					h.FieldChanged(p.Name)
 				}, reflect.DeepEqual)
 			}
 		}

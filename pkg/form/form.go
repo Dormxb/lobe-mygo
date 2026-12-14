@@ -50,6 +50,9 @@ func (f *Form[T]) IsDirty() bool { return !reflect.DeepEqual(f.Values, f.baselin
 func (f *Form[T]) Reset() {
 	f.Values = deepCopy(f.baseline)
 	f.clear()
+	if f.resetView != nil {
+		f.resetView()
+	}
 }
 
 // ResetTo makes values the form's new baseline and Values.
@@ -70,7 +73,6 @@ type fieldState struct {
 	last            any
 	err, server     string
 	touched, edited bool
-	focused         bool
 	validating      bool
 	token           int
 	cancel          context.CancelFunc
@@ -90,6 +92,7 @@ type host struct {
 	results     []asyncResult
 	dirty       func() bool
 	reset       func()
+	resetView   func()
 	submit      func()
 }
 
@@ -127,6 +130,12 @@ func (h *host) Validating(name string) bool {
 	return fs != nil && fs.validating
 }
 
+// FieldChanged reports a control's edit after it has written its value. A field with a
+// signal-backed Value getter observes the edit automatically.
+func (h *host) FieldChanged(name string) {
+	h.checkEdit(name, onChange)
+}
+
 func (h *host) field(name string) *fieldState {
 	fs := h.fields[name]
 	if fs == nil {
@@ -150,6 +159,7 @@ func (h *host) clear() {
 	}
 	h.fields = map[string]*fieldState{}
 	h.submitCount, h.submitting = 0, false
+	h.changed = false
 }
 
 func (h *host) shouldValidate(fs *fieldState, t trigger) bool {
@@ -161,7 +171,7 @@ func (h *host) shouldValidate(fs *fieldState, t trigger) bool {
 	case t == onSubmit || t == onDeps:
 		return true
 	case mode == ValidateChange:
-		return true
+		return t == onChange
 	case mode == ValidateBlur:
 		return t == onBlur
 	case mode == ValidateSubmit:
@@ -259,7 +269,7 @@ func (h *host) validateAll() {
 	h.submitCount++
 	for _, name := range h.order {
 		if fs := h.fields[name]; fs != nil {
-			h.observe(name, fs.focused)
+			h.observe(fs)
 			fs.touched = true
 			h.run(name, fs)
 		}
@@ -273,22 +283,19 @@ func fieldValue(v any) any {
 	return v
 }
 
-func (h *host) register(p FieldProps) {
+func (h *host) register(p FieldProps) *fieldState {
 	fs := h.field(p.Name)
 	fs.p, fs.last = p, deepCopy(fieldValue(p.Value))
 	h.order = append(h.order, p.Name)
+	return fs
 }
 
-func (h *host) observe(name string, focused bool) {
+func (h *host) checkEdit(name string, when trigger) {
 	fs := h.fields[name]
 	if fs == nil {
 		return
 	}
-	value := fieldValue(fs.p.Value)
-	if !reflect.DeepEqual(value, fs.last) {
-		fs.last = deepCopy(value)
-		fs.touched, fs.edited, fs.server = true, true, ""
-		h.changed = true
+	if h.observe(fs) {
 		h.schedule(name, fs, onChange)
 		for other, ofs := range h.fields {
 			if other != name && ofs.touched && contains(ofs.p.Deps, name) {
@@ -296,11 +303,24 @@ func (h *host) observe(name string, focused bool) {
 			}
 		}
 	}
-	if !focused {
+	if when == onBlur {
 		fs.touched = true
 		h.schedule(name, fs, onBlur)
 	}
-	fs.focused = focused
+	if h.wake != nil {
+		h.wake()
+	}
+}
+
+func (h *host) observe(fs *fieldState) bool {
+	value := fieldValue(fs.p.Value)
+	if reflect.DeepEqual(value, fs.last) {
+		return false
+	}
+	fs.last = deepCopy(value)
+	fs.touched, fs.edited, fs.server = true, true, ""
+	h.changed = true
+	return true
 }
 
 func contains(list []string, s string) bool {
