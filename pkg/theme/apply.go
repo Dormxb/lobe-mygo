@@ -26,7 +26,7 @@ var (
 
 // NewConfig makes a Config from a light and a dark set of tokens. Their Dark
 // fields are set to match. Keep the Config for the life of the app rather than
-// making one for each frame: every Config is remembered.
+// making one for each view: every Config is remembered.
 func NewConfig(light, dark Tokens) *Config {
 	light.Dark, dark.Dark = false, true
 	cfg := &Config{light: light, dark: dark}
@@ -36,10 +36,10 @@ func NewConfig(light, dark Tokens) *Config {
 	return cfg
 }
 
-// Apply makes the frame use the Config's light or dark theme, following the
+// Apply makes the window use the Config's light or dark theme, following the
 // system's appearance.
-func (cfg *Config) Apply(c *ui.Context) {
-	c.SetTheme(cfg.Theme(c.Theme().Dark))
+func (cfg *Config) Apply() {
+	ui.Current().SetThemes(cfg.lightTheme, cfg.darkTheme)
 }
 
 // Theme returns the Config's dark or light theme, for a Themed subtree.
@@ -62,14 +62,15 @@ func (cfg *Config) Tokens(dark bool) *Tokens {
 // Default returns the Config of Lobe UI's own tokens, which Apply uses.
 func Default() *Config { return defaults }
 
-// Apply makes the frame use Lobe UI's light or dark theme, following the
+// Apply makes the window use Lobe UI's light or dark theme, following the
 // system's appearance.
-func Apply(c *ui.Context) { defaults.Apply(c) }
+func Apply() { defaults.Apply() }
 
 // TokensOf returns a copy of the tokens of the theme the widgets being built
 // take: those of the Config that made it, or Lobe UI's light or dark tokens
 // for any other theme.
-func TokensOf(c *ui.Context) *Tokens {
+func TokensOf() *Tokens {
+	c := ui.Current()
 	th := c.Theme()
 	if tk, ok := configs.Load(th); ok {
 		t := *tk.(*Tokens)
