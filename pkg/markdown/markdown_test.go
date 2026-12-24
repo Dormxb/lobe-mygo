@@ -144,7 +144,7 @@ func TestMarkdownChatIsSmaller(t *testing.T) {
 
 func TestMarkdownOnLink(t *testing.T) {
 	var got string
-	tt := mdTester("[LobeHub](https://lobehub.com)", MarkdownProps{OnLink: func(url string) { got = url }})
+	tt := mdTester("[LobeHub](https://lobehub.com)", MarkdownProps{OnLink: func(url string) bool { got = url; return true }})
 	info, ok := tt.AccessByRole(ui.RoleLink, "LobeHub")
 	if !ok {
 		t.Fatal("no link")

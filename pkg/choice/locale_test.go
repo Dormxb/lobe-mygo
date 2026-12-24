@@ -19,6 +19,6 @@ func TestColorSwatchesSpeakChinese(t *testing.T) {
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
 	if _, ok := tt.AccessByRole(ui.RoleButton, "自定义颜色"); !ok {
-		t.Errorf("no 自定义颜色 button in %+v", tt.Access())
+		t.Errorf("no 自定义颜色 button in %+v", tt.AccessAll())
 	}
 }

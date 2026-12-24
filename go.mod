@@ -3,7 +3,7 @@ module github.com/lobehub/lobe-mygo
 go 1.27.3
 
 require (
-	github.com/egoist/mygo v1.0.0-beta.14
+	github.com/egoist/mygo v1.0.0-beta.15
 	github.com/makiuchi-d/gozxing v0.1.1
 	rsc.io/qr v0.2.0
 )

@@ -60,9 +60,10 @@ type MarkdownProps struct {
 	// word of the fence's info string. Read the block's Code and Open in bindings to follow it
 	// while it streams. Unmatched languages use the usual Snippet or Highlighter.
 	Code map[string]func(*mmd.CodeBlockView)
-	// OnLink handles a click on a link, given its destination. By default web links open in the
+	// OnLink handles a click on a link, given its destination. Return true when the click is
+	// handled; return false to defer to the built-in behavior, where web links open in the
 	// browser and heading anchors scroll in place.
-	OnLink func(url string)
+	OnLink func(url string) bool
 	// LoadImage loads an image's URL off the UI goroutine; images show as their descriptions
 	// without it.
 	LoadImage func(url string) (ui.ImageSource, error)
