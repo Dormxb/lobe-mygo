@@ -35,50 +35,57 @@ var blockTransition = &ui.Transition{Animation: ui.Animation{Duration: 150 * tim
 
 // Block is a rounded column on a Lobe UI surface; give it its size and children.
 func Block(p BlockProps) ui.Element {
-	tk := theme.TokensOf()
+	colors := theme.TokenReader()
 	var b ui.Element
 	if p.Clickable {
 		b = ui.ButtonBase().Style(s.Direction(s.Vertical), s.Align(s.Stretch), s.Justify(s.Start), s.Cursor(s.CursorPointer))
 	} else {
 		b = ui.Box()
 	}
-	b.Style(s.Radius(tk.BorderRadius)).Style(ui.Animate(blockTransition))
+	b.Style(s.Radius(func() float32 { return colors().BorderRadius }), ui.Animate(blockTransition))
 	switch p.Variant {
 	case BlockOutlined:
-		b.Style(s.BorderWidth(1), s.BorderColor(tk.BorderSecondary), s.Background(tk.BgContainer))
+		b.Style(s.BorderWidth(1), s.BorderColor(func() s.Color { return colors().BorderSecondary }),
+			s.Background(func() s.Color { return colors().BgContainer }))
 		if p.Clickable {
-			b.Style(s.Hover(s.BorderColor(tk.Border)))
+			b.Style(s.Dynamic(func() s.Attr { return s.Hover(s.BorderColor(colors().Border)) }))
 		}
 	case BlockBorderless:
 		if p.Clickable {
-			b.Style(s.Hover(s.Background(tk.FillTertiary)))
+			b.Style(s.Dynamic(func() s.Attr { return s.Hover(s.Background(colors().FillTertiary)) }))
 		}
 	default:
-		b.Style(s.Background(tk.FillTertiary))
+		b.Style(s.Background(func() s.Color { return colors().FillTertiary }))
 		if p.Clickable {
-			b.Style(s.Hover(s.Background(tk.FillSecondary)))
+			b.Style(s.Dynamic(func() s.Attr { return s.Hover(s.Background(colors().FillSecondary)) }))
 		}
 	}
 	if p.Glass {
-		glass := surface.Glass{Tint: tk.BgLayout}
-		if p.Variant == BlockOutlined {
-			glass.Tint = tk.BgContainer
-		} else if p.Clickable {
-			fill := tk.FillSecondary
-			if p.Variant == BlockBorderless {
-				fill = tk.FillTertiary
+		surface.ApplyGlass(b, func() surface.Glass {
+			tk := colors()
+			glass := surface.Glass{Tint: tk.BgLayout}
+			if p.Variant == BlockOutlined {
+				glass.Tint = tk.BgContainer
+			} else if p.Clickable {
+				fill := tk.FillSecondary
+				if p.Variant == BlockBorderless {
+					fill = tk.FillTertiary
+				}
+				glass.Hover = tk.BgLayout.Mix(s.RGB(fill.R, fill.G, fill.B), float32(fill.A)/255)
 			}
-			glass.Hover = tk.BgLayout.Mix(s.RGB(fill.R, fill.G, fill.B), float32(fill.A)/255)
-		}
-		glass.Apply(b)
+			return glass
+		})
 	}
 	if p.Shadow {
-		b.Style(s.Shadow(
-			s.BoxShadow{Y: 1, Spread: -1, Color: tk.Border},
-			s.BoxShadow{Y: 1, Blur: 2, Spread: -0.5, Color: tk.Border},
-			s.BoxShadow{Y: 2, Blur: 2, Spread: -1, Color: tk.BorderSecondary},
-			s.BoxShadow{Y: 3, Blur: 6, Spread: -4, Color: tk.BorderSecondary},
-		))
+		b.Style(s.Dynamic(func() s.Attr {
+			tk := colors()
+			return s.Shadow(
+				s.BoxShadow{Y: 1, Spread: -1, Color: tk.Border},
+				s.BoxShadow{Y: 1, Blur: 2, Spread: -0.5, Color: tk.Border},
+				s.BoxShadow{Y: 2, Blur: 2, Spread: -1, Color: tk.BorderSecondary},
+				s.BoxShadow{Y: 3, Blur: 6, Spread: -4, Color: tk.BorderSecondary},
+			)
+		}))
 	}
 	return b
 }

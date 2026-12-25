@@ -29,7 +29,7 @@ var thumbRing = ui.Animation{Duration: 150 * time.Millisecond, Ease: motion.Ease
 // Slider sets the bound value between p.Min and p.Max by dragging or clicking along its track, or with the
 // arrows, Home and End while it has the focus.
 func Slider(value *ui.Signal[float64], p SliderProps) ui.Element {
-	tk := theme.TokensOf()
+	colors := theme.TokenReader()
 	lo, hi := p.Min, p.Max
 	if lo == 0 && hi == 0 {
 		hi = 100
@@ -46,10 +46,8 @@ func Slider(value *ui.Signal[float64], p SliderProps) ui.Element {
 				pressed.Set(false)
 			}
 		})
-	fill := tk.Primary
 	if p.Disabled {
 		s.Disabled(true).Style(style.Cursor(style.CursorNotAllowed))
-		fill = tk.TextQuaternary
 	}
 	ring := ui.AnimateTo(func() float32 {
 		if !p.Disabled && (hovered.Get() || pressed.Get()) {
@@ -60,10 +58,15 @@ func Slider(value *ui.Signal[float64], p SliderProps) ui.Element {
 	ui.Effect(func() {
 		value.Get()
 		ring.Get()
+		colors()
 		s.Repaint()
 	})
-	track, ringColor, gap := tk.FillSecondary, tk.PrimaryBorder, tk.BgContainer
 	s.Draw(func(pt *ui.Painter, r ui.Rect) {
+		tk := colors()
+		fill := tk.Primary
+		if p.Disabled {
+			fill = tk.TextQuaternary
+		}
 		x0, w := r.X+thumbW/2, r.W-thumbW
 		cy := r.Y + r.H/2
 		frac := float32(0)
@@ -71,14 +74,14 @@ func Slider(value *ui.Signal[float64], p SliderProps) ui.Element {
 			frac = float32(math.Min(math.Max((value.Peek()-lo)/(hi-lo), 0), 1))
 		}
 		x := x0 + w*frac
-		pt.Fill(ui.Rect{X: x0, Y: cy - 2, W: w, H: 4}, track, 2)
+		pt.Fill(ui.Rect{X: x0, Y: cy - 2, W: w, H: 4}, tk.FillSecondary, 2)
 		pt.Fill(ui.Rect{X: x0, Y: cy - 2, W: x - x0, H: 4}, fill, 2)
 		thumb := ui.Rect{X: x - thumbW/2, Y: cy - thumbH/2, W: thumbW, H: thumbH}
 		if amount := ring.Peek(); amount > 0 {
 			o := 2 * amount
-			pt.Fill(ui.Rect{X: thumb.X - o, Y: thumb.Y - o, W: thumb.W + 2*o, H: thumb.H + 2*o}, ringColor, thumbW/2+o)
+			pt.Fill(ui.Rect{X: thumb.X - o, Y: thumb.Y - o, W: thumb.W + 2*o, H: thumb.H + 2*o}, tk.PrimaryBorder, thumbW/2+o)
 		} else {
-			pt.Fill(ui.Rect{X: thumb.X - 1, Y: thumb.Y - 1, W: thumb.W + 2, H: thumb.H + 2}, gap, thumbW/2+1)
+			pt.Fill(ui.Rect{X: thumb.X - 1, Y: thumb.Y - 1, W: thumb.W + 2, H: thumb.H + 2}, tk.BgContainer, thumbW/2+1)
 		}
 		pt.Fill(thumb, fill, thumbW/2)
 	})

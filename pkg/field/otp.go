@@ -24,7 +24,6 @@ type InputOTPProps struct {
 // InputOTP edits a one-time code in a row of cells, one character each, which typing fills from the
 // first and Backspace empties from the last. It returns the text input behind the cells.
 func InputOTP(value *ui.Signal[string], p InputOTPProps) ui.Element {
-	tk := theme.TokensOf()
 	n := p.Length
 	if n <= 0 {
 		n = 6
@@ -60,7 +59,7 @@ func InputOTP(value *ui.Signal[string], p InputOTPProps) ui.Element {
 		}).Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0), s.Opacity(0)).
 			FocusRing(false).OnFocus(focused.Set)
 		for i := range n {
-			cell := fieldRow(tk, p.Size).Key(i).Style(s.Width(32), s.Padding(0), s.Justify(s.Center)).IgnoreInput(true)
+			cell := fieldRow(p.Size).Key(i).Style(s.Width(32), s.Padding(0), s.Justify(s.Center)).IgnoreInput(true)
 			styleField(cell, p.Variant, nil, func() bool {
 				k := len([]rune(draft.Get()))
 				return focused.Get() && (i == k || i == n-1 && k == n)

@@ -60,7 +60,7 @@ func InputNumber(value *ui.Signal[float64], p InputNumberProps) ui.Element {
 	}
 	set := func(v float64) { value.Set(clamp(v)) }
 
-	root := fieldRow(tk, p.Size).Style(s.Gap(8))
+	root := fieldRow(p.Size).Style(s.Gap(8))
 	draft := ui.NewSignal(format(value.Peek()))
 	ui.Watch(value.Get, func(next, _ float64) { draft.Set(format(next)) })
 	focused := ui.NewSignal(false)
@@ -123,7 +123,7 @@ func numberControl(tk *theme.Tokens, size theme.Size, glyph *ui.SVG, label strin
 // it. It returns the text input.
 func InputPassword(value *ui.Signal[string], p InputProps) ui.Element {
 	tk := theme.TokensOf()
-	root := fieldRow(tk, p.Size).Style(s.Gap(8))
+	root := fieldRow(p.Size).Style(s.Gap(8))
 	visible, focused := ui.NewSignal(false), ui.NewSignal(false)
 	var input ui.Element
 	root.Children(func() {

@@ -45,7 +45,7 @@ func SearchBar(query *ui.Signal[string], p SearchBarProps) ui.Element {
 		loading = func() bool { return p.Loading }
 	}
 	mod, key, hasShortcut := display.HotkeyBinding(p.ShortKey, p.Platform)
-	root := fieldRow(tk, p.Size).Style(s.Gap(4))
+	root := fieldRow(p.Size).Style(s.Gap(4))
 	var input ui.Element
 	root.Children(func() {
 		iconStyle := s.Of(s.TextColor(tk.TextPlaceholder), s.NoShrink(true), s.Margin(0, 4, 0, 0))

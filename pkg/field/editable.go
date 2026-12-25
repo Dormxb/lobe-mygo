@@ -23,7 +23,6 @@ type EditableTextProps struct {
 // EditableText shows a bound value with an edit button. While editing, Enter or the save button
 // writes the draft to value and Escape drops it. A changed draft shows buttons to reset and save it.
 func EditableText(value *ui.Signal[string], editing *ui.Signal[bool], p EditableTextProps) ui.Element {
-	tk := theme.TokensOf()
 	height := float32(32)
 	switch p.Size {
 	case theme.Small:
@@ -44,7 +43,7 @@ func EditableText(value *ui.Signal[string], editing *ui.Signal[bool], p Editable
 					p.OnChangeEnd(text)
 				}
 			}
-			field := fieldRow(tk, p.Size).Style(s.Height(height), s.Gap(8), s.Grow(1))
+			field := fieldRow(p.Size).Style(s.Height(height), s.Gap(8), s.Grow(1))
 			field.Children(func() {
 				input := ui.TextInputBase(draft).OnSubmit(save).
 					OnTextKey(func(ev ui.TextKey) bool {

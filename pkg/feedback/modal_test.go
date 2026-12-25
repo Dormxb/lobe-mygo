@@ -67,6 +67,40 @@ func TestModalOkReportsWithoutClosingAndCancelCloses(t *testing.T) {
 	}
 }
 
+func TestModalFollowsThemeWithoutRemountingContent(t *testing.T) {
+	open := ui.NewSignal(true)
+	mounts := 0
+	tt := ui.NewTester(testkit.Centered(func() {
+		Modal(open, ModalProps{Title: "Theme preview", Width: 400}, func() {
+			mounts++
+			ui.Text("Modal content")
+		})
+	}), 800, 600)
+	settle(tt)
+	for _, dark := range []bool{false, true, false} {
+		tt.SetDark(dark)
+		settle(tt)
+		tk := theme.Default().Tokens(dark)
+		title, ok := tt.Find("Theme preview")
+		if !ok {
+			t.Fatal("modal disappeared while changing the theme")
+		}
+		if got := testkit.PixelAt(tt, 800, 210, title.Y+title.H/2); !testkit.Near(got, tk.BgElevated) {
+			t.Errorf("panel in dark=%t: got %+v, want %+v", dark, got, tk.BgElevated)
+		}
+		wantMask := testkit.Over(tk.BgLayout, tk.BgContainer.Alpha(0.6))
+		if got := testkit.PixelAt(tt, 800, 5, 5); !testkit.Near(got, wantMask) {
+			t.Errorf("backdrop in dark=%t: got %+v, want %+v", dark, got, wantMask)
+		}
+	}
+	if mounts != 1 || !open.Peek() {
+		t.Fatalf("theme changes left mounts=%d, open=%t", mounts, open.Peek())
+	}
+	if reads := tt.Untracked(); len(reads) != 0 {
+		t.Fatalf("untracked reads: %v", reads)
+	}
+}
+
 func TestModalDismissesWithEscapeBackdropAndClose(t *testing.T) {
 	for name, dismiss := range map[string]func(tt *ui.Tester){
 		"escape":   func(tt *ui.Tester) { tt.Key(0, ui.KeyEscape) },

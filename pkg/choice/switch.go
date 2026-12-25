@@ -21,7 +21,7 @@ type switchMetrics struct {
 var switchTransition = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: motion.EaseOut}, Colors: true, Shadow: true})
 
 func Switch(on *ui.Signal[bool], p SwitchProps) ui.Element {
-	tk := theme.TokensOf()
+	colors := theme.TokenReader()
 	m := switchMetrics{36, 22, 18, 14, 10, 22}
 	if p.Size == theme.Small {
 		m = switchMetrics{28, 16, 12, 12, 8, 16}
@@ -40,6 +40,7 @@ func Switch(on *ui.Signal[bool], p SwitchProps) ui.Element {
 			}
 		})
 	track.Style(s.Background(func() s.Color {
+		tk := colors()
 		switch {
 		case on.Get() && hovered.Get():
 			return tk.PrimaryHover
@@ -74,7 +75,7 @@ func Switch(on *ui.Signal[bool], p SwitchProps) ui.Element {
 			return m.checkedX
 		}, motion.SwitchThumb)
 		ui.Box().Style(s.Width(func() s.Length { return s.Px(w.Get()) }), s.X(x.Get),
-			s.Height(m.thumb), s.Radius(m.thumb/2), s.Background(tk.BgContainer),
+			s.Height(m.thumb), s.Radius(m.thumb/2), s.Background(func() s.Color { return colors().BgContainer }),
 			s.Shadow(s.BoxShadow{Spread: 0.5, Color: s.RGBA(0, 0, 0, 0.04)},
 				s.BoxShadow{Y: 1, Blur: 1, Color: s.RGBA(0, 0, 0, 0.06)},
 				s.BoxShadow{Y: 3, Blur: 8, Color: s.RGBA(0, 30, 80, 0.16)}))

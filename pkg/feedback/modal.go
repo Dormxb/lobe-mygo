@@ -32,17 +32,17 @@ var dialogCloseTransition = ui.Animate(&ui.Transition{Animation: ui.Animation{Du
 // Modal shows content in a dialog over the window. Cancel, the close button,
 // Escape and a click on the backdrop close it.
 func Modal(open *ui.Signal[bool], p ModalProps, content func()) {
-	tk := theme.TokensOf()
-	present(open, tk.BgContainer.Alpha(0.6), func(backdrop, panel ui.Element) {
+	colors := theme.TokenReader()
+	present(open, func() style.Color { return colors().BgContainer.Alpha(0.6) }, func(backdrop, panel ui.Element) {
 		backdrop.Style(style.Padding(32, 16))
 		width := p.Width
 		if width == 0 {
 			width = 520
 		}
 		panel.Style(style.Width(width), style.MaxWidth(style.Percent(100)), style.MaxHeight(style.Percent(100)),
-			style.Radius(12), style.Overflow(style.Clip), style.Background(tk.BgElevated),
-			style.TextColor(tk.Text), style.FontSize(tk.FontSize), motion.Modal())
-		tk.Elevate(panel, theme.BoxShadow)
+			style.Radius(12), style.Overflow(style.Clip), style.Background(func() style.Color { return colors().BgElevated }),
+			style.TextColor(func() style.Color { return colors().Text }), style.FontSize(func() float32 { return colors().FontSize }), motion.Modal())
+		theme.Elevate(panel, theme.BoxShadow)
 		panel.Children(func() {
 			if p.Title != "" {
 				ui.Row().Style(style.MinHeight(48), style.Padding(8, 56, 8, 16)).Children(func() {
@@ -64,16 +64,21 @@ func Modal(open *ui.Signal[bool], p ModalProps, content func()) {
 						OnClick(p.OnConfirm)
 				})
 			}
-			dialogClose(tk, 18).Style(style.Position(style.Absolute), style.Top(8), style.Right(12), style.Radius(12)).OnClick(func() {
+			dialogClose(18).Style(style.Position(style.Absolute), style.Top(8), style.Right(12), style.Radius(12)).OnClick(func() {
 				open.Set(false)
 			})
 		})
 	})
 }
 
-func dialogClose(tk *theme.Tokens, glyph float32) ui.Element {
+func dialogClose(glyph float32) ui.Element {
+	colors := theme.TokenReader()
 	b := ui.ButtonBase().Label(l10n.Text("close")).Style(style.Width(32), style.Height(32), style.Radius(8), style.Cursor(style.CursorPointer)).Style(dialogCloseTransition)
-	b.Style(style.TextColor(tk.TextTertiary), style.Hover(style.Background(tk.FillSecondary), style.TextColor(tk.Text)))
+	b.Style(style.Dynamic(func() style.Attr {
+		tk := colors()
+		return style.Of(style.TextColor(tk.TextTertiary),
+			style.Hover(style.Background(tk.FillSecondary), style.TextColor(tk.Text)))
+	}))
 	b.Children(func() { ui.Icon(lucide.X()).Style(style.FontSize(glyph)) })
 	return b
 }

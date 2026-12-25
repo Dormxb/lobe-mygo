@@ -38,7 +38,8 @@ func Drawer(open *ui.Signal[bool], p DrawerProps, content func()) {
 	if size == 0 {
 		size = 378
 	}
-	present(open, tk.BgMask, func(_, panel ui.Element) {
+	colors := theme.TokenReader()
+	present(open, func() s.Color { return colors().BgMask }, func(_, panel ui.Element) {
 		panel.Style(s.Position(s.Absolute), s.Background(tk.BgContainer), s.TextColor(tk.Text),
 			s.FontSize(tk.FontSize), motion.Drawer(p.Placement.side()))
 		switch p.Placement {
@@ -58,7 +59,7 @@ func Drawer(open *ui.Signal[bool], p DrawerProps, content func()) {
 				ui.Row().Style(s.MinHeight(56), s.Padding(12, 16), s.Gap(8)).Children(func() {
 					ui.Text(p.Title).Style(s.FontSize(17), s.FontWeight(600), s.Grow(1))
 					if !p.NoCloseButton {
-						dialogClose(tk, 18).Style(s.Margin(-4, -8, -4, 0)).OnClick(func() { open.Set(false) })
+						dialogClose(18).Style(s.Margin(-4, -8, -4, 0)).OnClick(func() { open.Set(false) })
 					}
 				})
 				ui.Box().Style(s.Height(1), s.AlignSelf(s.Stretch), s.Background(tk.Split))

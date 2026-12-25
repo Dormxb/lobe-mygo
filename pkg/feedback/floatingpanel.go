@@ -176,7 +176,7 @@ func floatHeader(tk *theme.Tokens, open *ui.Signal[bool], p FloatingPanelProps) 
 				p.Actions()
 			}
 			if !p.NoClose {
-				dialogClose(tk, 16).OnClick(func() { open.Set(false) })
+				dialogClose(16).OnClick(func() { open.Set(false) })
 			}
 		})
 	})

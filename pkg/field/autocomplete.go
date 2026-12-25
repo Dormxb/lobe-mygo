@@ -37,7 +37,7 @@ type AutoCompleteProps struct {
 // typed, and writes the one chosen into the bound value. It returns the text input.
 func AutoComplete(value *ui.Signal[string], p AutoCompleteProps) ui.Element {
 	tk := theme.TokensOf()
-	root := fieldRow(tk, p.Size).Style(s.Gap(8))
+	root := fieldRow(p.Size).Style(s.Gap(8))
 	var input ui.Element
 	root.Children(func() {
 		affix(p.Prefix)

@@ -55,9 +55,8 @@ type TextAreaProps struct {
 var fieldTransition = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: motion.EaseOut}, Colors: true, Shadow: true})
 
 func Input(value *ui.Signal[string], p InputProps) ui.Element {
-	tk := theme.TokensOf()
 	colors := theme.TokenReader()
-	root := fieldRow(tk, p.Size).Style(s.Gap(8), s.Width(s.Fill), s.MinWidth(80))
+	root := fieldRow(p.Size).Style(s.Gap(8), s.Width(s.Fill), s.MinWidth(80))
 	focused := ui.NewSignal(false)
 	var input ui.Element
 	root.Children(func() {
@@ -82,7 +81,7 @@ func Input(value *ui.Signal[string], p InputProps) ui.Element {
 }
 
 func TextArea(value *ui.Signal[string], p TextAreaProps) ui.Element {
-	tk, colors := theme.TokensOf(), theme.TokenReader()
+	colors := theme.TokenReader()
 	minRows, maxRows := p.MinRows, p.MaxRows
 	if minRows <= 0 {
 		minRows = 2
@@ -91,7 +90,7 @@ func TextArea(value *ui.Signal[string], p TextAreaProps) ui.Element {
 		maxRows = 8
 	}
 	focused := ui.NewSignal(false)
-	root := ui.Column().Style(s.Padding(8, 12), s.Radius(tk.BorderRadius), s.FontSize(14), s.Width(s.Fill),
+	root := ui.Column().Style(s.Padding(8, 12), s.Radius(func() float32 { return colors().BorderRadius }), s.FontSize(14), s.Width(s.Fill),
 		s.TextColor(func() s.Color { return colors().Text }), s.Cursor(s.CursorText), fieldTransition)
 	var area ui.Element
 	root.Children(func() {
@@ -168,19 +167,30 @@ func styleField(root ui.Element, v InputVariant, invalid, focused func() bool) {
 	)
 }
 
-func fieldRow(tk *theme.Tokens, size theme.Size) ui.Element {
-	return styleFieldRow(ui.Row(), tk, size)
+func fieldRow(size theme.Size) ui.Element {
+	return styleFieldRow(ui.Row(), size)
 }
 
-func styleFieldRow(e ui.Element, tk *theme.Tokens, size theme.Size) ui.Element {
+func styleFieldRow(e ui.Element, size theme.Size) ui.Element {
 	colors := theme.TokenReader()
-	minHeight, fontSize, radius, padding := float32(32), float32(14), tk.BorderRadius, float32(12)
+	minHeight, fontSize, padding := float32(32), float32(14), float32(12)
 	switch size {
 	case theme.Small:
-		minHeight, fontSize, radius, padding = 24, 12, tk.BorderRadiusSM, 8
+		minHeight, fontSize, padding = 24, 12, 8
 	case theme.Large:
-		minHeight, fontSize, radius = 40, 16, tk.BorderRadiusLG
+		minHeight, fontSize = 40, 16
 	}
-	return e.Style(s.MinHeight(minHeight), s.Padding(0, padding), s.Radius(radius), s.Align(s.Center),
+	return e.Style(s.MinHeight(minHeight), s.Padding(0, padding), s.Radius(func() float32 { return fieldRadius(colors(), size) }), s.Align(s.Center),
 		s.FontSize(fontSize), s.TextColor(func() s.Color { return colors().Text }), s.Cursor(s.CursorText), fieldTransition)
+}
+
+func fieldRadius(tk *theme.Tokens, size theme.Size) float32 {
+	switch size {
+	case theme.Small:
+		return tk.BorderRadiusSM
+	case theme.Large:
+		return tk.BorderRadiusLG
+	default:
+		return tk.BorderRadius
+	}
 }

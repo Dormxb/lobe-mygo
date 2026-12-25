@@ -31,6 +31,16 @@ var shadowLayers = map[Elevation][]shadowLayer{
 
 // Elevate gives e the shadow of level and Lobe UI's one-pixel ring around it.
 func (t *Tokens) Elevate(e ui.Element, level Elevation) ui.Element {
+	return e.Style(t.elevation(level))
+}
+
+// Elevate gives e the elevation of its theme and follows changes to that theme.
+func Elevate(e ui.Element, level Elevation) ui.Element {
+	colors := TokenReader()
+	return e.Style(s.Dynamic(func() s.Attr { return colors().elevation(level) }))
+}
+
+func (t *Tokens) elevation(level Elevation) s.Attr {
 	layers := shadowLayers[level]
 	shadows := make([]s.BoxShadow, 0, len(layers)+1)
 	for _, l := range layers {
@@ -44,5 +54,5 @@ func (t *Tokens) Elevate(e ui.Element, level Elevation) ui.Element {
 	if t.Dark {
 		ring = s.RGBA(255, 255, 255, 0.18)
 	}
-	return e.Style(s.Shadow(append(shadows, s.BoxShadow{Spread: 1, Color: ring})))
+	return s.Shadow(append(shadows, s.BoxShadow{Spread: 1, Color: ring}))
 }

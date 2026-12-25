@@ -69,37 +69,41 @@ type tagColors struct {
 }
 
 func Tag(label string, p TagProps) ui.Element {
-	tk := theme.TokensOf()
-	tag := ui.Row().Style(style.Gap(5), style.FontSize(tk.FontSizeSM))
+	tokens := theme.TokenReader()
+	tag := ui.Row().Style(style.Gap(5), style.FontSize(func() float32 { return tokens().FontSizeSM }))
 
 	height, padding, radius := tagSize(p.Size, p.Round)
 	tag.Style(style.Height(height), style.Padding(0, padding, 0, padding), style.Radius(radius))
 
-	colors := tagColorsFor(tk, p.Color, p.Variant)
-	switch p.Variant {
-	case TagOutlined:
-		border := tk.BorderSecondary
-		if colors.border.A > 0 {
-			border = colors.border
+	tag.Style(style.Dynamic(func() style.Attr {
+		tk := tokens()
+		colors := tagColorsFor(tk, p.Color, p.Variant)
+		text := tk.TextSecondary
+		if colors.hasText {
+			text = colors.text
 		}
-		bg := tk.BgContainer
-		if p.Color != "" {
-			bg = colors.bg
+		fg := style.TextColor(text)
+		switch p.Variant {
+		case TagOutlined:
+			border := tk.BorderSecondary
+			if colors.border.A > 0 {
+				border = colors.border
+			}
+			bg := tk.BgContainer
+			if p.Color != "" {
+				bg = colors.bg
+			}
+			return style.Of(fg, style.Background(bg), style.BorderWidth(1), style.BorderColor(border))
+		case TagBorderless:
+			return fg
+		default:
+			bg := tk.FillTertiary
+			if p.Color != "" {
+				bg = colors.bg
+			}
+			return style.Of(fg, style.Background(bg))
 		}
-		tag.Style(style.Background(bg)).Style(style.BorderWidth(1), style.BorderColor(border))
-	case TagBorderless:
-	default:
-		bg := tk.FillTertiary
-		if p.Color != "" {
-			bg = colors.bg
-		}
-		tag.Style(style.Background(bg))
-	}
-	text := tk.TextSecondary
-	if colors.hasText {
-		text = colors.text
-	}
-	tag.Style(style.TextColor(text))
+	}))
 
 	tag.Children(func() {
 		if p.Icon != nil {
@@ -108,7 +112,11 @@ func Tag(label string, p TagProps) ui.Element {
 		ui.Text(label).Style(style.SingleLine(true))
 		if p.Closable {
 			closeButton := ui.ButtonBase().Label(l10n.Text("close")).Style(style.Cursor(style.CursorPointer))
-			closeButton.Style(style.TextColor(tk.Icon), style.Hover(style.TextColor(tk.TextHeading))).Children(func() { ui.Icon(lucide.X()).Style(style.FontSize(10)) })
+			closeButton.Style(style.Dynamic(func() style.Attr {
+				tk := tokens()
+				return style.Of(style.TextColor(tk.Icon), style.Hover(style.TextColor(tk.TextHeading)))
+			})).
+				Children(func() { ui.Icon(lucide.X()).Style(style.FontSize(10)) })
 			closeButton.OnClick(func() {
 				tag.Hidden(true)
 				if p.OnClose != nil {

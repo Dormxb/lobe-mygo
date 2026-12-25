@@ -54,11 +54,14 @@ var closeTransition = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration
 
 // Alert shows a message with the icon and color of its type.
 func Alert(title string, p AlertProps) ui.Element {
-	tk := theme.TokensOf()
-	accent, icon, share, ring := alertTone(tk, p.Type)
+	colors := theme.TokenReader()
+	toneColor, icon, share, ring := alertTone(p.Type)
+	accent := func() s.Color { return toneColor(colors()) }
 	detailed := p.Description != ""
 
-	root := ui.Row().Style(s.Gap(10), s.AlignSelf(s.Stretch), s.Align(s.Start), s.Radius(tk.BorderRadius), s.FontSize(14), s.TextColor(tk.Text)).Style(motion.Collapse())
+	root := ui.Row().Style(s.Gap(10), s.AlignSelf(s.Stretch), s.Align(s.Start),
+		s.Radius(func() float32 { return colors().BorderRadius }), s.FontSize(14),
+		s.TextColor(func() s.Color { return colors().Text }), motion.Collapse())
 	switch {
 	case p.Variant == Plain:
 		root.Style(s.Padding(2, 0))
@@ -67,16 +70,20 @@ func Alert(title string, p AlertProps) ui.Element {
 	default:
 		root.Style(s.Padding(10, 12))
 	}
-	tint := tk.BgLayout
+	tint := func() s.Color { return colors().BgLayout }
 	switch p.Variant {
 	case Soft:
-		tint = theme.Mix(tk.BgContainer, accent, share)
-		root.Style(s.Background(tint)).Style(s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 1, Color: accent.Alpha(ring), Inset: true}))
+		tint = func() s.Color { return theme.Mix(colors().BgContainer, accent(), share) }
+		root.Style(s.Background(tint), s.Shadow(func() s.BoxShadow {
+			return s.BoxShadow{Spread: 1, Color: accent().Alpha(ring), Inset: true}
+		}))
 	case Outlined:
-		root.Style(s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 1, Color: tk.BorderSecondary, Inset: true}))
+		root.Style(s.Shadow(func() s.BoxShadow {
+			return s.BoxShadow{Spread: 1, Color: colors().BorderSecondary, Inset: true}
+		}))
 	}
 	if p.Glass {
-		surface.Glass{Tint: tint}.Apply(root)
+		surface.ApplyGlass(root, func() surface.Glass { return surface.Glass{Tint: tint()} })
 	}
 
 	if p.Closed != nil {
@@ -98,37 +105,41 @@ func Alert(title string, p AlertProps) ui.Element {
 				heading.Selectable()
 			}
 			if detailed {
-				description := ui.Text(p.Description).Style(s.FontSize(13), s.LineHeight(20.0/13), s.TextColor(tk.TextSecondary))
+				description := ui.Text(p.Description).Style(s.FontSize(13), s.LineHeight(20.0/13), s.TextColor(func() s.Color { return colors().TextSecondary }))
 				if p.Selectable {
 					description.Selectable()
 				}
 			}
 		})
 		if p.Closed != nil {
-			closeButton(tk).OnClick(func() { p.Closed.Set(true) })
+			closeButton(colors).OnClick(func() { p.Closed.Set(true) })
 		}
 	})
 	return root
 }
 
-func alertTone(tk *theme.Tokens, t AlertType) (accent s.Color, icon func() *ui.SVG, share, ring float32) {
+func alertTone(t AlertType) (accent func(*theme.Tokens) s.Color, icon func() *ui.SVG, share, ring float32) {
 	switch t {
 	case Success:
-		return tk.Success, lucide.CircleCheck, 0.05, 0.14
+		return func(tk *theme.Tokens) s.Color { return tk.Success }, lucide.CircleCheck, 0.05, 0.14
 	case Warning:
-		return tk.Warning, lucide.TriangleAlert, 0.05, 0.14
+		return func(tk *theme.Tokens) s.Color { return tk.Warning }, lucide.TriangleAlert, 0.05, 0.14
 	case Error:
-		return tk.Error, lucide.CircleX, 0.05, 0.14
+		return func(tk *theme.Tokens) s.Color { return tk.Error }, lucide.CircleX, 0.05, 0.14
 	case Secondary:
-		return tk.TextSecondary, lucide.TriangleAlert, 0.04, 0.12
+		return func(tk *theme.Tokens) s.Color { return tk.TextSecondary }, lucide.TriangleAlert, 0.04, 0.12
 	}
-	return tk.Info, lucide.Info, 0.05, 0.14
+	return func(tk *theme.Tokens) s.Color { return tk.Info }, lucide.Info, 0.05, 0.14
 }
 
-func closeButton(tk *theme.Tokens) ui.Element {
-	b := ui.ButtonBase().Label(l10n.Text("close")).Style(s.Width(32), s.Height(32), s.Radius(tk.BorderRadiusSM), s.Margin(-6, -4, -6, 0), s.NoShrink(true), s.Cursor(s.CursorPointer)).Style(closeTransition)
-	b.Style(s.TextColor(tk.TextTertiary), s.Hover(s.Background(tk.FillTertiary), s.TextColor(tk.Text)),
-		s.Pressed(s.Scale(0.96)))
+func closeButton(colors func() *theme.Tokens) ui.Element {
+	b := ui.ButtonBase().Label(l10n.Text("close")).Style(s.Width(32), s.Height(32),
+		s.Radius(func() float32 { return colors().BorderRadiusSM }), s.Margin(-6, -4, -6, 0),
+		s.NoShrink(true), s.Cursor(s.CursorPointer), closeTransition)
+	b.Style(s.Dynamic(func() s.Attr {
+		tk := colors()
+		return s.Of(s.TextColor(tk.TextTertiary), s.Hover(s.Background(tk.FillTertiary), s.TextColor(tk.Text)))
+	}), s.Pressed(s.Scale(0.96)))
 	b.Children(func() { ui.Icon(lucide.X()).Style(s.FontSize(16)) })
 	return b
 }

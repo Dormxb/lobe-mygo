@@ -48,7 +48,7 @@ func DatePicker(value *ui.Signal[time.Time], p DatePickerProps) ui.Element {
 	open, focused := ui.NewSignal(false), ui.NewSignal(false)
 	var trigger ui.Element
 	box.Children(func() {
-		trigger = styleFieldRow(ui.ButtonBase(), tk, p.Size).
+		trigger = styleFieldRow(ui.ButtonBase(), p.Size).
 			Style(s.Grow(1), s.Gap(8), s.Cursor(s.CursorPointer)).FocusRing(false).OnFocus(focused.Set)
 		if p.Disabled {
 			trigger.Disabled(true).Style(s.Cursor(s.CursorNotAllowed))
